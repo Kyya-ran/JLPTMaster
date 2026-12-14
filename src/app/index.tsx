@@ -714,7 +714,14 @@ STRICT ZERO-LEAKAGE RULES:
         <View style={styles.ambientOrbViolet} />
 
         <View style={styles.roadmapHeader}>
-          <Text style={styles.appBrandBadge}>JLPT N5 — N1 MASTER • LESSONS 1–5 READY</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Image
+              source={require('../../assets/jlpt-logo.png')}
+              style={{ width: 40, height: 40, borderRadius: 10 }}
+              resizeMode="contain"
+            />
+            <Text style={styles.appBrandBadge}>JLPT N5 — N1 MASTER • LESSONS 1–5 READY</Text>
+          </View>
           <Text style={styles.roadmapTitle}>N5 Lesson Curriculum</Text>
           <Text style={styles.roadmapSub}>
             Pass each shuffled quiz (75%+) to unlock the next lesson
