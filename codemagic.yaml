@@ -1,39 +1,35 @@
 workflows:
-  ios-unsigned-ipa:
+  build-unsigned-ios:
     name: JLPTMaster Unsigned iOS IPA
-    max_build_duration: 60
     instance_type: mac_mini_m2
+    max_build_duration: 60
     environment:
+      xcode: latest
+      node: 22
       vars:
         EXPO_PUBLIC_GEMINI_API_KEY: "AQ.Ab8RN6Ju89fVlWFD9S5sRv9Sxt-VWSNUJclu77_MfzGNbfJOhg"
     scripts:
-      - name: Install dependencies
-        script: |
-          npm ci
+      - name: Install JS dependencies
+        script: npm install
       - name: Generate native iOS project
+        script: CI=1 npx expo prebuild --platform ios --clean
+      - name: Archive unsigned Release build
         script: |
-          npx expo prebuild --platform ios --no-install
-      - name: Install CocoaPods
-        script: |
-          cd ios && pod install
-      - name: Build unsigned iOS app
-        script: |
-          xcodebuild \
-            -workspace ios/JLPTMaster.xcworkspace \
-            -scheme JLPTMaster \
+          WORKSPACE=$(ls -d ios/*.xcworkspace | head -n 1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          xcodebuild archive \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build/ios \
+            -archivePath build/App.xcarchive \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-      - name: Package .app into .ipa
+            CODE_SIGNING_ALLOWED=NO
+      - name: Package .app into Unsigned .ipa
         script: |
-          mkdir -p "$CM_BUILD_DIR/Payload"
-          APP_PATH=$(find build/ios/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 | head -n 1)
-          cp -R "$APP_PATH" "$CM_BUILD_DIR/Payload/"
-          cd "$CM_BUILD_DIR"
-          zip -r JLPTMaster-unsigned.ipa Payload
+          mkdir -p build/Payload
+          cp -r build/App.xcarchive/Products/Applications/*.app build/Payload/
+          cd build && zip -qry ../JLPTMaster-unsigned.ipa Payload
     artifacts:
-      - $CM_BUILD_DIR/*.ipa
+      - JLPTMaster-unsigned.ipa
