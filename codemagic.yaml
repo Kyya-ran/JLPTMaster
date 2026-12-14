@@ -1,0 +1,30 @@
+workflows:
+  ios-expo-preview:
+    name: JLPTMaster iOS Expo Build
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      vars:
+        EXPO_PUBLIC_GEMINI_API_KEY: "AQ.Ab8RN6Ju89fVlWFD9S5sRv9Sxt-VWSNUJclu77_MfzGNbfJOhg"
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm ci
+      - name: Generate native iOS project
+        script: |
+          npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods
+        script: |
+          cd ios && pod install
+      - name: Build iOS app archive
+        script: |
+          xcodebuild \
+            -workspace ios/JLPTMaster.xcworkspace \
+            -scheme JLPTMaster \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath $CM_BUILD_DIR/JLPTMaster.xcarchive \
+            archive
+    artifacts:
+      - $CM_BUILD_DIR/*.xcarchive
+      - $CM_BUILD_DIR/*.ipa
