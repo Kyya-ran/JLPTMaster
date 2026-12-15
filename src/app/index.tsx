@@ -22,6 +22,7 @@ import {
 import RestoredCurriculumApp from '../components/RestoredCurriculumApp';
 import { APP_META } from '../constants/appMeta';
 import { getAppPalette, JLPTLevel, ThemeMode } from '../constants/appPalette';
+import { buildLessonVocabQuestions } from '../data/lessonVocabQuizzes';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -33,15 +34,18 @@ interface HubPrefs {
   level: JLPTLevel;
   theme: ThemeMode;
   defaultStartOnHome: boolean;
+  unlockAllChapters: boolean;
 }
 
 const HUB_PREFS_KEY = '@jlptmaster/hub_prefs_v2';
 const IDLE_HIDE_MS = 5000;
+const LESSON_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const DEFAULT_PREFS: HubPrefs = {
   level: 'N5',
   theme: 'dark',
   defaultStartOnHome: true,
+  unlockAllChapters: true,
 };
 
 const LEVELS: { id: JLPTLevel; desc: string; status: string }[] = [
@@ -85,6 +89,12 @@ export default function CombinedJLPTMasterRoot() {
     } · Channel: ${Updates.channel ?? 'production'}`
   );
 
+  const [selectedVocabLesson, setSelectedVocabLesson] = useState<number>(1);
+  const [quizRound, setQuizRound] = useState<number>(0);
+  const [questionIndex, setQuestionIndex] = useState<number>(0);
+  const [pickedOption, setPickedOption] = useState<number | null>(null);
+  const [correctCount, setCorrectCount] = useState<number>(0);
+
   const lastScrollY = useRef(0);
   const isExpandedRef = useRef(true);
   const readingOnlyRef = useRef(false);
@@ -92,6 +102,40 @@ export default function CombinedJLPTMasterRoot() {
   const chromeAnim = useRef(new Animated.Value(1)).current;
   const deckMorphAnim = useRef(new Animated.Value(0)).current;
   const deckExpandAnim = useRef(new Animated.Value(0)).current;
+
+  const vocabQuestions = useMemo(
+    () => buildLessonVocabQuestions(selectedVocabLesson, quizRound),
+    [selectedVocabLesson, quizRound]
+  );
+  const currentQuestion = vocabQuestions[questionIndex] ?? vocabQuestions[0];
+
+  const handleSelectVocabLesson = (lessonNum: number) => {
+    setSelectedVocabLesson(lessonNum);
+    setQuizRound((r) => r + 1);
+    setQuestionIndex(0);
+    setPickedOption(null);
+    setCorrectCount(0);
+  };
+
+  const handlePickVocabAnswer = (optionIndex: number) => {
+    if (pickedOption !== null || !currentQuestion) return;
+    setPickedOption(optionIndex);
+    if (optionIndex === currentQuestion.correctIndex) {
+      setCorrectCount((c) => c + 1);
+    }
+  };
+
+  const handleNextVocabQuestion = () => {
+    if (questionIndex + 1 < vocabQuestions.length) {
+      setQuestionIndex((i) => i + 1);
+      setPickedOption(null);
+    } else {
+      setQuizRound((r) => r + 1);
+      setQuestionIndex(0);
+      setPickedOption(null);
+      setCorrectCount(0);
+    }
+  };
 
   const animateDeckLayout = useCallback(() => {
     LayoutAnimation.configureNext(
@@ -193,6 +237,10 @@ export default function CombinedJLPTMasterRoot() {
             typeof parsed.defaultStartOnHome === 'boolean'
               ? parsed.defaultStartOnHome
               : DEFAULT_PREFS.defaultStartOnHome,
+          unlockAllChapters:
+            typeof parsed.unlockAllChapters === 'boolean'
+              ? parsed.unlockAllChapters
+              : DEFAULT_PREFS.unlockAllChapters,
         };
         setPrefs(next);
         if (!next.defaultStartOnHome) {
@@ -271,6 +319,7 @@ export default function CombinedJLPTMasterRoot() {
       [
         `appName: ${APP_META.japaneseName} (${APP_META.englishName})`,
         `appVersion: ${APP_META.versionLabel}`,
+        `unlockAllChapters: ${String(prefs.unlockAllChapters)}`,
         `isEnabled: ${String(Updates.isEnabled)}`,
         `runtimeVersion: ${Updates.runtimeVersion ?? '1.0.0'}`,
         `channel: ${Updates.channel ?? 'production'}`,
@@ -466,6 +515,116 @@ export default function CombinedJLPTMasterRoot() {
               </View>
 
               <View style={[styles.edgeBand, { borderBottomColor: palette.border }]}>
+                <View style={styles.quizHeaderRow}>
+                  <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                    Lesson Vocab Quiz (Lesson {selectedVocabLesson} Only)
+                  </Text>
+                  <Text style={[styles.quizProgressBadge, { color: palette.accent }]}>
+                    Q{questionIndex + 1}/{vocabQuestions.length} · Score {correctCount}
+                  </Text>
+                </View>
+
+                <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                  Select a lesson below—every question and answer option comes solely from that
+                  lesson&apos;s vocabulary.
+                </Text>
+
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.lessonSelectorRow}
+                >
+                  {LESSON_NUMBERS.map((num) => {
+                    const active = selectedVocabLesson === num;
+                    return (
+                      <Pressable
+                        key={num}
+                        onPress={() => handleSelectVocabLesson(num)}
+                        style={[
+                          styles.lessonTabChip,
+                          {
+                            backgroundColor: active ? palette.accent : palette.cardMuted,
+                            borderColor: active ? palette.accent : palette.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.lessonTabText,
+                            { color: active ? palette.accentText : palette.text },
+                          ]}
+                        >
+                          L{num}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+
+                {currentQuestion && (
+                  <View
+                    style={[
+                      styles.quizBox,
+                      { backgroundColor: palette.cardMuted, borderColor: palette.border },
+                    ]}
+                  >
+                    <Text style={[styles.quizWordText, { color: palette.text }]}>
+                      {currentQuestion.promptWord}
+                    </Text>
+                    <Text style={[styles.quizRomajiText, { color: palette.subtext }]}>
+                      {currentQuestion.readingHint} · Lesson {selectedVocabLesson} Vocab Only
+                    </Text>
+
+                    <View style={styles.quizOptionsWrap}>
+                      {currentQuestion.options.map((opt, idx) => {
+                        const isPicked = pickedOption === idx;
+                        const isRight = idx === currentQuestion.correctIndex;
+                        let bg = palette.bg;
+                        let border = palette.border;
+                        if (pickedOption !== null) {
+                          if (isRight) {
+                            bg = '#14532d';
+                            border = '#22c55e';
+                          } else if (isPicked) {
+                            bg = '#7f1d1d';
+                            border = '#ef4444';
+                          }
+                        }
+
+                        return (
+                          <Pressable
+                            key={`${currentQuestion.id}-${opt}`}
+                            onPress={() => handlePickVocabAnswer(idx)}
+                            style={[
+                              styles.quizOptionBtn,
+                              { backgroundColor: bg, borderColor: border },
+                            ]}
+                          >
+                            <Text style={[styles.quizOptionText, { color: palette.text }]}>
+                              {opt}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+
+                    {pickedOption !== null && (
+                      <Pressable
+                        onPress={handleNextVocabQuestion}
+                        style={[styles.nextQuestionBtn, { backgroundColor: palette.accent }]}
+                      >
+                        <Text style={[styles.primaryBtnText, { color: palette.accentText }]}>
+                          {questionIndex + 1 < vocabQuestions.length
+                            ? 'Next Lesson Vocab Question →'
+                            : 'New Lesson Vocab Round →'}
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                )}
+              </View>
+
+              <View style={[styles.edgeBand, { borderBottomColor: palette.border }]}>
                 <Text style={[styles.sectionTitle, { color: palette.text }]}>
                   Full Study Suite
                 </Text>
@@ -586,6 +745,21 @@ export default function CombinedJLPTMasterRoot() {
                   <Switch
                     value={prefs.defaultStartOnHome}
                     onValueChange={(val) => savePrefs({ ...prefs, defaultStartOnHome: val })}
+                  />
+                </View>
+
+                <View style={[styles.switchRow, { borderTopColor: palette.border }]}>
+                  <View style={styles.switchLabelWrap}>
+                    <Text style={[styles.switchTitle, { color: palette.text }]}>
+                      Personal: Unlock All Chapters
+                    </Text>
+                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                      Saved only on this device for your personal testing
+                    </Text>
+                  </View>
+                  <Switch
+                    value={prefs.unlockAllChapters}
+                    onValueChange={(val) => savePrefs({ ...prefs, unlockAllChapters: val })}
                   />
                 </View>
               </View>
@@ -853,6 +1027,66 @@ const styles = StyleSheet.create({
   levelSummaryStatus: {
     fontSize: 12,
     fontWeight: '800',
+  },
+  quizHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  quizProgressBadge: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  lessonSelectorRow: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  lessonTabChip: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  lessonTabText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  quizBox: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 14,
+    gap: 10,
+  },
+  quizWordText: {
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  quizRomajiText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  quizOptionsWrap: {
+    gap: 8,
+    marginTop: 4,
+  },
+  quizOptionBtn: {
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  quizOptionText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  nextQuestionBtn: {
+    marginTop: 4,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    alignItems: 'center',
   },
   fullWidthBtn: {
     width: '100%',

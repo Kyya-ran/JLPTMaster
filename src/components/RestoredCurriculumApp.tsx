@@ -72,7 +72,7 @@ type HoverableJPProps = {
 };
 
 type HoverableContextValue = {
-  viewRefs: React.MutableRefObject>;
+  viewRefs: React.MutableRefObject<Map<string, HostInstance>>;
   metaRefs: React.MutableRefObject<
     Map<string, { jp: string; bn?: string; en?: string }>
   >;
@@ -704,7 +704,7 @@ export default function JLPTMasterApp() {
         },
         7: {
           jp: 'にほんごで てがみを かきますか？',
-          note: 'Do you write letters in Japanese? (Lesson 7)",
+          note: 'Do you write letters in Japanese? (Lesson 7)',
         },
         8: {
           jp: 'にほんごは むずかしいですが、 おもしろいですか？',
@@ -861,6 +861,12 @@ STRICT ZERO-LEAKAGE RULES:
           {N5_ROADMAP.map((les) => {
             const isAvailable = les.num <= MAX_AVAILABLE_LESSON;
             const isUnlocked = allChaptersUnlocked || (les.num <= unlockedMax && isAvailable);
+            const lessonPack = LESSONS_MAP[les.num];
+            const liveSub = lessonPack
+              ? `${lessonPack.vocabulary?.length ?? 0} Words • ${
+                  lessonPack.grammar?.length ?? 0
+                } Grammar • ${lessonPack.kanji?.length ?? 0} Kanji`
+              : les.sub;
 
             return (
               <TouchableOpacity
@@ -886,7 +892,7 @@ STRICT ZERO-LEAKAGE RULES:
                       ? `Pass Lesson ${les.num - 1} Shuffled Quiz (75%+) to unlock`
                       : !isAvailable && !allChaptersUnlocked
                       ? 'Coming in next content pack'
-                      : les.sub}
+                      : liveSub}
                   </Text>
                 </View>
 
