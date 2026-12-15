@@ -67,6 +67,8 @@ const LEVELS: { id: JLPTLevel; desc: string; status: string }[] = [
 export default function CombinedJLPTMasterRoot() {
   const [view, setView] = useState<ShellView>('home');
   const [prefs, setPrefs] = useState<HubPrefs>(DEFAULT_PREFS);
+  const [deckExpandedInStudy, setDeckExpandedInStudy] = useState<boolean>(false);
+  const [chromeVisible, setChromeVisible] = useState<boolean>(true);
   const [readingOnly, setReadingOnly] = useState<boolean>(false);
   const [checkingOta, setCheckingOta] = useState(false);
   const [otaStatus, setOtaStatus] = useState<string>(
@@ -76,44 +78,69 @@ export default function CombinedJLPTMasterRoot() {
   );
 
   const lastScrollY = useRef(0);
-  const isShrunkRef = useRef(false);
+  const isExpandedRef = useRef(true);
+  const readingOnlyRef = useRef(false);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const chromeSpring = useRef(new Animated.Value(1)).current; // 1 = expanded, 0 = shrunk
+  const chromeSpring = useRef(new Animated.Value(1)).current;
+  const folderFoldSpring = useRef(new Animated.Value(0)).current;
 
   const setChromeExpanded = useCallback(
     (expanded: boolean) => {
-      const nextShrunk = !expanded;
-      if (isShrunkRef.current === nextShrunk) return;
-      isShrunkRef.current = nextShrunk;
+      if (isExpandedRef.current === expanded) return;
+      isExpandedRef.current = expanded;
+      setChromeVisible(expanded);
       Animated.spring(chromeSpring, {
         toValue: expanded ? 1 : 0,
-        damping: 20,
-        stiffness: 150,
-        mass: 0.9,
+        damping: 26,
+        stiffness: 120,
+        mass: 1.05,
         useNativeDriver: false,
       }).start();
     },
     [chromeSpring]
   );
 
-  const wakeChrome = useCallback(() => {
-    setReadingOnly(false);
-    setChromeExpanded(true);
+  const scheduleIdleHide = useCallback(() => {
     if (idleTimer.current) {
       clearTimeout(idleTimer.current);
     }
     idleTimer.current = setTimeout(() => {
       setChromeExpanded(false);
-      setReadingOnly(true);
+      if (!readingOnlyRef.current) {
+        readingOnlyRef.current = true;
+        setReadingOnly(true);
+      }
     }, IDLE_HIDE_MS);
   }, [setChromeExpanded]);
 
+  const wakeChrome = useCallback(() => {
+    scheduleIdleHide();
+    if (readingOnlyRef.current) {
+      readingOnlyRef.current = false;
+      setReadingOnly(false);
+    }
+    setChromeExpanded(true);
+  }, [scheduleIdleHide, setChromeExpanded]);
+
   useEffect(() => {
-    wakeChrome();
+    if (view !== 'study') {
+      setDeckExpandedInStudy(false);
+    }
+    Animated.spring(folderFoldSpring, {
+      toValue: view === 'study' ? 1 : 0,
+      damping: 24,
+      stiffness: 130,
+      mass: 1,
+      useNativeDriver: false,
+    }).start();
+  }, [view, folderFoldSpring]);
+
+  useEffect(() => {
+    scheduleIdleHide();
     return () => {
       if (idleTimer.current) clearTimeout(idleTimer.current);
     };
-  }, [wakeChrome, view]);
+  }, [scheduleIdleHide, view]);
 
   useEffect(() => {
     AsyncStorage.getItem(HUB_PREFS_KEY)
@@ -157,17 +184,12 @@ export default function CombinedJLPTMasterRoot() {
     const diff = y - lastScrollY.current;
     lastScrollY.current = y;
 
-    if (y > 28 && diff > 3) {
+    if (y > 32 && diff > 5) {
       setChromeExpanded(false);
-    } else if (diff < -5 || y <= 10) {
+    } else if (diff < -8 || y <= 8) {
       setChromeExpanded(true);
     }
-
-    if (idleTimer.current) clearTimeout(idleTimer.current);
-    idleTimer.current = setTimeout(() => {
-      setChromeExpanded(false);
-      setReadingOnly(true);
-    }, IDLE_HIDE_MS);
+    scheduleIdleHide();
   };
 
   const handleCheckOta = async () => {
@@ -224,32 +246,30 @@ export default function CombinedJLPTMasterRoot() {
     );
   };
 
-  const topBarHeight = chromeSpring.interpolate({
+  const topBarTranslateY = chromeSpring.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 102],
+    outputRange: [-20, 0],
   });
 
   const topBarOpacity = chromeSpring.interpolate({
-    inputRange: [0, 0.4, 1],
-    outputRange: [0, 0.15, 1],
+    inputRange: [0, 1],
+    outputRange: [0, 1],
   });
 
-  const deckScale = chromeSpring.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.82, 1],
-  });
+  const isInStudy = view === 'study';
+  const isFoldedIcon = isInStudy && !deckExpandedInStudy;
 
-  const deckBottom = chromeSpring.interpolate({
+  const deckBottom = folderFoldSpring.interpolate({
     inputRange: [0, 1],
-    outputRange: [26, 38],
+    outputRange: [38, 102],
   });
 
   const deckOpacity = chromeSpring.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.76, 0.96],
+    outputRange: [0.85, 0.98],
   });
 
-  const hideAllOverlay = view === 'study' && readingOnly;
+  const hideAllOverlay = isInStudy && readingOnly;
 
   return (
     <View
@@ -257,19 +277,17 @@ export default function CombinedJLPTMasterRoot() {
       style={[styles.fullScreenRoot, { backgroundColor: palette.bg }]}
     >
       <StatusBar
-        translucent
-        backgroundColor="transparent"
         barStyle={prefs.theme === 'dark' ? 'light-content' : 'dark-content'}
       />
 
-      {/* Smooth Collapsing Top Bar Below Dynamic Island */}
       {!hideAllOverlay && (
         <Animated.View
+          pointerEvents={chromeVisible ? 'auto' : 'none'}
           style={[
-            styles.safariTopBar,
+            styles.safariTopOverlay,
             {
-              height: topBarHeight,
               opacity: topBarOpacity,
+              transform: [{ translateY: topBarTranslateY }],
               backgroundColor: palette.glassBg,
               borderBottomColor: palette.border,
             },
@@ -283,9 +301,10 @@ export default function CombinedJLPTMasterRoot() {
             </View>
 
             <View style={styles.topRightActions}>
-              {view === 'study' && (
+              {isInStudy && (
                 <Pressable
                   onPress={() => {
+                    readingOnlyRef.current = true;
                     setReadingOnly(true);
                     setChromeExpanded(false);
                   }}
@@ -325,7 +344,6 @@ export default function CombinedJLPTMasterRoot() {
         </Animated.View>
       )}
 
-      {/* Minimal Floating Pill When Idle in Study Mode */}
       {hideAllOverlay && (
         <Pressable
           onPress={wakeChrome}
@@ -343,18 +361,8 @@ export default function CombinedJLPTMasterRoot() {
         </Pressable>
       )}
 
-      {/* Main Content */}
-      {view === 'study' ? (
-        <View
-          style={[
-            styles.fullBleedStudy,
-            {
-              backgroundColor: palette.bg,
-              paddingTop: hideAllOverlay ? 88 : 0,
-              paddingBottom: hideAllOverlay ? 16 : 86,
-            },
-          ]}
-        >
+      {isInStudy ? (
+        <View style={[styles.fullBleedStudy, { backgroundColor: palette.bg }]}>
           <RestoredCurriculumApp />
         </View>
       ) : (
@@ -375,9 +383,9 @@ export default function CombinedJLPTMasterRoot() {
                   </Text>
                 </Text>
                 <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                  Full-bleed workspace for {APP_META.japaneseName} ({APP_META.versionLabel}). Bars
-                  glide smoothly on scroll and fade out when idle so your study content stays
-                  clear.
+                  Full-bleed workspace for {APP_META.japaneseName} ({APP_META.versionLabel}). In
+                  Lessons, the dock folds smoothly to the side as an icon and opens vertically when
+                  tapped.
                 </Text>
               </View>
 
@@ -433,6 +441,7 @@ export default function CombinedJLPTMasterRoot() {
                 <Pressable
                   onPress={() => {
                     wakeChrome();
+                    setDeckExpandedInStudy(false);
                     setView('study');
                   }}
                   style={[styles.fullWidthBtn, { backgroundColor: palette.accent }]}
@@ -584,56 +593,94 @@ export default function CombinedJLPTMasterRoot() {
         </ScrollView>
       )}
 
-      {/* Detached Floating Liquid Glass Pill (Spring-Animated, Not Footer-Anchored) */}
       {!hideAllOverlay && (
         <Animated.View
           style={[
             styles.floatingLiquidPill,
+            isInStudy && styles.studyRightEdgeAnchor,
+            isInStudy && deckExpandedInStudy && styles.studyDeckVertical,
+            isFoldedIcon && styles.foldedFolderPill,
             {
               bottom: deckBottom,
               opacity: deckOpacity,
-              transform: [{ scale: deckScale }],
               backgroundColor: palette.glassBg,
               borderColor: palette.glassBorder,
             },
           ]}
         >
-          {(
-            [
-              { key: 'home', label: 'Home' },
-              { key: 'study', label: `${prefs.level}` },
-              { key: 'settings', label: 'Settings' },
-            ] as { key: ShellView; label: string }[]
-          ).map((tab) => {
-            const focused = view === tab.key;
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => {
-                  wakeChrome();
-                  setView(tab.key);
-                }}
-                style={[
-                  styles.glassPillBtn,
-                  focused && {
-                    backgroundColor: palette.glassPill,
-                    borderColor: palette.accent,
-                    borderWidth: 1,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.navLabel,
-                    { color: focused ? palette.accent : palette.subtext },
-                    focused && styles.navLabelActive,
-                  ]}
+          {isFoldedIcon ? (
+            <Pressable
+              onPress={() => {
+                wakeChrome();
+                setDeckExpandedInStudy(true);
+              }}
+              style={[styles.folderIconButton, { backgroundColor: palette.glassPill }]}
+            >
+              <View style={styles.miniFolderGrid}>
+                <View style={[styles.miniDot, { backgroundColor: palette.accent }]} />
+                <View style={[styles.miniDot, { backgroundColor: palette.text }]} />
+                <View style={[styles.miniDot, { backgroundColor: palette.text }]} />
+                <View style={[styles.miniDot, { backgroundColor: palette.accent }]} />
+              </View>
+              <Text style={[styles.folderIconLabel, { color: palette.text }]}>{prefs.level}</Text>
+            </Pressable>
+          ) : (
+            <>
+              {(
+                [
+                  { key: 'home', label: 'Home', studyGlyph: '⌂' },
+                  { key: 'study', label: `${prefs.level}`, studyGlyph: null },
+                  { key: 'settings', label: 'Settings', studyGlyph: '⚙' },
+                ] as { key: ShellView; label: string; studyGlyph: string | null }[]
+              ).map((tab) => {
+                const focused = view === tab.key;
+                const showStudyIcon = isInStudy && tab.studyGlyph !== null;
+                const activeColor = focused ? palette.accent : palette.subtext;
+
+                return (
+                  <Pressable
+                    key={tab.key}
+                    onPress={() => {
+                      wakeChrome();
+                      if (tab.key === 'study') {
+                        setDeckExpandedInStudy(false);
+                      }
+                      setView(tab.key);
+                    }}
+                    style={[
+                      styles.glassPillBtn,
+                      isInStudy && styles.verticalPillBtn,
+                      focused && {
+                        backgroundColor: palette.glassPill,
+                        borderColor: palette.accent,
+                        borderWidth: 1,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.navLabel,
+                        showStudyIcon && styles.studyIconGlyph,
+                        { color: activeColor },
+                        focused && styles.navLabelActive,
+                      ]}
+                    >
+                      {showStudyIcon ? tab.studyGlyph : tab.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+
+              {isInStudy && (
+                <Pressable
+                  onPress={() => setDeckExpandedInStudy(false)}
+                  style={[styles.foldBackButton, { borderColor: palette.border }]}
                 >
-                  {tab.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Text style={[styles.foldBackText, { color: palette.subtext }]}>Fold</Text>
+                </Pressable>
+              )}
+            </>
+          )}
         </Animated.View>
       )}
     </View>
@@ -645,11 +692,13 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
   },
-  safariTopBar: {
-    width: '100%',
-    overflow: 'hidden',
+  safariTopOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 25,
     borderBottomWidth: 1,
-    justifyContent: 'flex-end',
   },
   safariTopInner: {
     flexDirection: 'row',
@@ -708,6 +757,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   fullBleedContent: {
+    paddingTop: 104,
     paddingBottom: 120,
   },
   edgeBand: {
@@ -841,22 +891,84 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignSelf: 'center',
     flexDirection: 'row',
+    alignItems: 'center',
     borderRadius: 999,
     borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 5,
     gap: 4,
+    zIndex: 35,
     shadowColor: '#020617',
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.42,
     shadowRadius: 24,
     elevation: 12,
   },
+  studyRightEdgeAnchor: {
+    right: 12,
+    alignSelf: 'auto',
+  },
+  studyDeckVertical: {
+    flexDirection: 'column',
+    borderRadius: 24,
+    paddingHorizontal: 6,
+    paddingVertical: 8,
+    gap: 6,
+  },
+  foldedFolderPill: {
+    paddingHorizontal: 5,
+    paddingVertical: 5,
+  },
+  folderIconButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  miniFolderGrid: {
+    width: 14,
+    height: 14,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 2,
+    justifyContent: 'center',
+    alignContent: 'center',
+  },
+  miniDot: {
+    width: 4.5,
+    height: 4.5,
+    borderRadius: 1.5,
+  },
+  folderIconLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
   glassPillBtn: {
     paddingHorizontal: 15,
     paddingVertical: 8,
     borderRadius: 999,
     alignItems: 'center',
+  },
+  verticalPillBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    minWidth: 44,
+  },
+  studyIconGlyph: {
+    fontSize: 15,
+    lineHeight: 18,
+  },
+  foldBackButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  foldBackText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   navLabel: {
     fontSize: 12,
