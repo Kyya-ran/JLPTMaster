@@ -37,6 +37,11 @@ import lesson02 from '../../data/n5_lesson_02.json';
 import lesson03 from '../../data/n5_lesson_03.json';
 import lesson04 from '../../data/n5_lesson_04.json';
 import lesson05 from '../../data/n5_lesson_05.json';
+import lesson06 from '../../data/n5_lesson_06.json';
+import lesson07 from '../../data/n5_lesson_07.json';
+import lesson08 from '../../data/n5_lesson_08.json';
+import lesson09 from '../../data/n5_lesson_09.json';
+import lesson10 from '../../data/n5_lesson_10.json';
 
 type TabType = 'kana' | 'vocab' | 'grammar' | 'kanji' | 'practice';
 type ChatMsg = { role: 'tutor' | 'user'; jp: string; note?: string };
@@ -67,7 +72,7 @@ type HoverableJPProps = {
 };
 
 type HoverableContextValue = {
-  viewRefs: React.MutableRefObject<Map<string, HostInstance>>;
+  viewRefs: React.MutableRefObject>;
   metaRefs: React.MutableRefObject<
     Map<string, { jp: string; bn?: string; en?: string }>
   >;
@@ -109,6 +114,8 @@ const HoverableJP = ({
 };
 
 const GEMINI_API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY || '';
+const HUB_PREFS_KEY = '@jlptmaster/hub_prefs_v2';
+const MAX_AVAILABLE_LESSON = 10;
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const DECK_HORIZONTAL_MARGIN = 16;
 const DECK_PADDING = 5;
@@ -123,6 +130,11 @@ const LESSONS_MAP: Record<number, any> = {
   3: lesson03,
   4: lesson04,
   5: lesson05,
+  6: lesson06,
+  7: lesson07,
+  8: lesson08,
+  9: lesson09,
+  10: lesson10,
 };
 
 const TABS: { key: TabType; icon: string; label: string }[] = [
@@ -139,9 +151,14 @@ const N5_ROADMAP = [
   { num: 3, title: 'Places, Buildings & Prices', sub: '20 Words • 4 Grammar • 6 Kanji' },
   { num: 4, title: 'Time, Hours & Daily Verbs', sub: '17 Words • 4 Grammar • 6 Kanji' },
   { num: 5, title: 'Going, Coming & Transport', sub: '16 Words • 4 Grammar • 5 Kanji' },
-  ...Array.from({ length: 20 }, (_, i) => ({
-    num: i + 6,
-    title: `N5 Master Lesson ${i + 6}`,
+  { num: 6, title: 'Direct Objects (を), Action Place (で) & Invitations', sub: 'Lesson 6 • Minna no Nihongo I' },
+  { num: 7, title: 'Means & Tools (で), Giving & Receiving', sub: 'Lesson 7 • Minna no Nihongo I' },
+  { num: 8, title: 'I-Adjectives & Na-Adjectives + Contrast (が)', sub: 'Lesson 8 • Minna no Nihongo I' },
+  { num: 9, title: 'Likes & Skills (が), Understanding & Reasons (から)', sub: 'Lesson 9 • Minna no Nihongo I' },
+  { num: 10, title: 'Existence (あります / います) & Position Words', sub: 'Lesson 10 • Minna no Nihongo I' },
+  ...Array.from({ length: 15 }, (_, i) => ({
+    num: i + 11,
+    title: `N5 Master Lesson ${i + 11}`,
     sub: 'Unlocks sequentially after passing prior quiz',
   })),
 ];
@@ -181,8 +198,9 @@ function lookupOfflineBangla(jpText: string): {
   let exactEn: string | undefined;
 
   for (const v of ALL_VOCAB) {
-    const baseWord = v.word.replace('～', '');
-    if (clean === v.word || clean === baseWord) {
+    const rawJp = v.word ?? v.kanji ?? v.kana ?? '';
+    const baseWord = String(rawJp).replace('～', '');
+    if (baseWord && (clean === rawJp || clean === baseWord)) {
       exactBn = v.bn;
       exactEn = v.meaning;
     }
@@ -191,17 +209,17 @@ function lookupOfflineBangla(jpText: string): {
       exactEn = v.example.en;
     }
     if (baseWord.length >= 1 && clean.includes(baseWord)) {
-      matches.push({ word: v.word, bn: v.bn, en: v.meaning });
+      matches.push({ word: baseWord, bn: v.bn || '', en: v.meaning || '' });
     }
   }
 
   for (const k of ALL_KANJI) {
-    if (clean === k.char) {
+    if (k.char && clean === k.char) {
       exactBn = k.bn;
       exactEn = k.meaning;
     }
-    if (clean.includes(k.char)) {
-      matches.push({ word: k.char, bn: k.bn, en: k.meaning });
+    if (k.char && clean.includes(k.char)) {
+      matches.push({ word: k.char, bn: k.bn || '', en: k.meaning || '' });
     }
   }
 
@@ -215,7 +233,6 @@ function lookupOfflineBangla(jpText: string): {
   return { exactBn, exactEn, matches: unique };
 }
 
-// Interactive Finger-Drawing Kanji Pad Modal
 function KanjiDrawingModal({
   kanjiItem,
   onClose,
@@ -233,35 +250,38 @@ function KanjiDrawingModal({
   /* eslint-disable react-hooks/refs */
   const drawPanResponder = useMemo(
     () =>
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: (evt) => {
-        const { locationX, locationY } = evt.nativeEvent;
-        const startD = `M ${locationX.toFixed(0)} ${locationY.toFixed(0)}`;
-        currentPathRef.current = startD;
-        setCurrentPath(startD);
-      },
-      onPanResponderMove: (evt) => {
-        const { locationX, locationY } = evt.nativeEvent;
-        const nextD = `${currentPathRef.current} L ${locationX.toFixed(0)} ${locationY.toFixed(0)}`;
-        currentPathRef.current = nextD;
-        setCurrentPath(nextD);
-      },
-      onPanResponderRelease: () => {
-        if (currentPathRef.current) {
-          Haptics.selectionAsync();
-          setStrokes((prev) => [...prev, currentPathRef.current]);
-          currentPathRef.current = '';
-          setCurrentPath('');
-        }
-      },
-    }),
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderGrant: (evt) => {
+          const { locationX, locationY } = evt.nativeEvent;
+          const startD = `M ${locationX.toFixed(0)} ${locationY.toFixed(0)}`;
+          currentPathRef.current = startD;
+          setCurrentPath(startD);
+        },
+        onPanResponderMove: (evt) => {
+          const { locationX, locationY } = evt.nativeEvent;
+          const nextD = `${currentPathRef.current} L ${locationX.toFixed(0)} ${locationY.toFixed(0)}`;
+          currentPathRef.current = nextD;
+          setCurrentPath(nextD);
+        },
+        onPanResponderRelease: () => {
+          if (currentPathRef.current) {
+            Haptics.selectionAsync();
+            setStrokes((prev) => [...prev, currentPathRef.current]);
+            currentPathRef.current = '';
+            setCurrentPath('');
+          }
+        },
+      }),
     []
   );
   /* eslint-enable react-hooks/refs */
 
   if (!kanjiItem) return null;
+
+  const speechText =
+    kanjiItem.kunyomi?.[0] || kanjiItem.onyomi?.[0] || kanjiItem.char || '';
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
@@ -269,7 +289,7 @@ function KanjiDrawingModal({
         <View style={styles.drawModalCard}>
           <View style={styles.banglaCardHeader}>
             <Text style={styles.badge}>
-              KANJI PAD • {strokes.length} / {kanjiItem.strokes} STROKES
+              KANJI PAD • {strokes.length} / {kanjiItem.strokes ?? '?'} STROKES
             </Text>
             <TouchableOpacity onPress={onClose}>
               <Text style={styles.closeBtnText}>✕</Text>
@@ -277,7 +297,8 @@ function KanjiDrawingModal({
           </View>
 
           <Text style={styles.drawTitle}>
-            {kanjiItem.char} — {kanjiItem.meaning} ({kanjiItem.bn})
+            {kanjiItem.char} — {kanjiItem.meaning}
+            {kanjiItem.bn ? ` (${kanjiItem.bn})` : ''}
           </Text>
           <Text style={styles.helperHint}>
             Draw each stroke with your finger inside the grid below
@@ -287,11 +308,9 @@ function KanjiDrawingModal({
             style={[styles.drawCanvasBox, { width: DRAW_PAD_SIZE, height: DRAW_PAD_SIZE }]}
             {...drawPanResponder.panHandlers}
           >
-            {/* Crosshair guide lines */}
             <View style={styles.crosshairH} pointerEvents="none" />
             <View style={styles.crosshairV} pointerEvents="none" />
 
-            {/* Faint background tracing guide */}
             {showGuide && (
               <Text style={styles.ghostKanjiGuide} pointerEvents="none">
                 {kanjiItem.char}
@@ -349,7 +368,7 @@ function KanjiDrawingModal({
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.drawSmallBtn, styles.primaryBtn]}
-              onPress={() => onSpeak(kanjiItem.kunyomi[0] || kanjiItem.onyomi[0])}
+              onPress={() => speechText && onSpeak(speechText)}
             >
               <Text style={styles.primaryText}>🔊 Voice</Text>
             </TouchableOpacity>
@@ -362,20 +381,18 @@ function KanjiDrawingModal({
 
 export default function JLPTMasterApp() {
   const [unlockedMax, setUnlockedMax] = useState<number>(1);
+  const [allChaptersUnlocked, setAllChaptersUnlocked] = useState<boolean>(true);
   const [selectedLesson, setSelectedLesson] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('vocab');
 
   const [pillTranslateX] = useState(() => new Animated.Value(1 * TAB_SLOT_WIDTH));
 
-  // Kana & Vocab State
   const [kanaScript, setKanaScript] = useState<'hiragana' | 'katakana'>('hiragana');
   const [index, setIndex] = useState(0);
   const [showFutureKanji, setShowFutureKanji] = useState(false);
 
-  // Finger-Drawing Kanji Modal State
   const [drawingKanji, setDrawingKanji] = useState<any>(null);
 
-  // Shuffled Quiz & AI Tutor State
   const [practiceMode, setPracticeMode] = useState<'quiz' | 'ai'>('quiz');
   const [shuffledQuiz, setShuffledQuiz] = useState<QuizItem[]>([]);
   const [qIndex, setQIndex] = useState(0);
@@ -388,7 +405,6 @@ export default function JLPTMasterApp() {
   const [userInput, setUserInput] = useState('');
   const [loadingAI, setLoadingAI] = useState(false);
 
-  // Floating Bangla Lens ("অ") State
   const hitZonesRef = useRef(new Map<string, HitZone>());
   const viewRefs = useRef(new Map<string, HostInstance>());
   const metaRefs = useRef(new Map<string, { jp: string; bn?: string; en?: string }>());
@@ -411,9 +427,26 @@ export default function JLPTMasterApp() {
   );
 
   useEffect(() => {
-    AsyncStorage.getItem('JLPT_N5_UNLOCKED').then((val) => {
-      if (val) setUnlockedMax(Number(val));
-    });
+    let active = true;
+    AsyncStorage.getItem('JLPT_N5_UNLOCKED')
+      .then((val) => {
+        if (active && val) setUnlockedMax(Number(val));
+      })
+      .catch(() => {});
+
+    AsyncStorage.getItem(HUB_PREFS_KEY)
+      .then((raw) => {
+        if (!active || !raw) return;
+        const parsed = JSON.parse(raw) as { unlockAllChapters?: unknown };
+        if (typeof parsed.unlockAllChapters === 'boolean') {
+          setAllChaptersUnlocked(parsed.unlockAllChapters);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -422,174 +455,189 @@ export default function JLPTMasterApp() {
     hitZonesRef.current.clear();
   }, [activeTab, selectedLesson, index, qIndex, practiceMode]);
 
-  const currentLessonData: any = selectedLesson ? LESSONS_MAP[selectedLesson] || lesson01 : lesson01;
-  const vocabList = currentLessonData.vocabulary;
-  const item = vocabList[index] || vocabList[0];
+  const currentLessonData: any = selectedLesson
+    ? LESSONS_MAP[selectedLesson] || lesson01
+    : lesson01;
+  const vocabList: any[] = currentLessonData.vocabulary || [];
+  const item: any = vocabList[index] || vocabList[0] || {};
+  const itemWordText: string = item.word || item.kanji || item.kana || '';
+  const itemExampleObj =
+    item.example ||
+    (currentLessonData.examples?.[0]
+      ? {
+          jp: currentLessonData.examples[0].ja,
+          bn: currentLessonData.examples[0].bn,
+          en: currentLessonData.examples[0].en,
+        }
+      : { jp: '', bn: '', en: '' });
 
   const speakJapanese = (text: string) => {
+    if (!text) return;
     Speech.stop();
     Speech.speak(text, { language: 'ja-JP', rate: 0.85 });
   };
 
-  const openBanglaTranslation = useCallback(async (
-    jp: string,
-    presetBn?: string,
-    presetEn?: string
-  ) => {
-    const clean = jp.trim();
-    if (!clean) return;
+  const openBanglaTranslation = useCallback(
+    async (jp: string, presetBn?: string, presetEn?: string) => {
+      const clean = jp.trim();
+      if (!clean) return;
 
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setBnTargetJp(clean);
-    setBnModalOpen(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setBnTargetJp(clean);
+      setBnModalOpen(true);
 
-    const offline = lookupOfflineBangla(clean);
-    setBnWordChips(offline.matches);
+      const offline = lookupOfflineBangla(clean);
+      setBnWordChips(offline.matches);
 
-    const resolvedBn = presetBn || offline.exactBn;
-    const resolvedEn = presetEn || offline.exactEn || '';
-    setBnSecondaryEn(resolvedEn);
+      const resolvedBn = presetBn || offline.exactBn;
+      const resolvedEn = presetEn || offline.exactEn || '';
+      setBnSecondaryEn(resolvedEn);
 
-    if (resolvedBn) {
-      setBnPrimaryText(resolvedBn);
-      return;
-    }
-
-    if (GEMINI_API_KEY && GEMINI_API_KEY !== 'PASTE_YOUR_KEY_HERE') {
-      setLoadingBnAI(true);
-      setBnPrimaryText('বাংলা অনুবাদ করা হচ্ছে...');
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key=${GEMINI_API_KEY}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [
-                {
-                  role: 'user',
-                  parts: [
-                    {
-                      text: `Translate this beginner Japanese word or sentence into natural Bangla (বাংলা) and brief English. Return strictly JSON: {"bn": "বাংলা অর্থ", "en": "English meaning"}\nJapanese: ${clean}`,
-                    },
-                  ],
-                },
-              ],
-              generationConfig: { responseMimeType: 'application/json' },
-            }),
-          }
-        );
-        const data = await res.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          setBnPrimaryText(parsed.bn || 'অনুবাদ পাওয়া গেছে');
-          if (parsed.en) setBnSecondaryEn(parsed.en);
-        }
-      } catch {
-        setBnPrimaryText(
-          offline.matches.length > 0
-            ? offline.matches.map((m) => `${m.word} = ${m.bn}`).join(' • ')
-            : 'নিচের শব্দতালিকা দেখুন'
-        );
-      } finally {
-        setLoadingBnAI(false);
-      }
-    } else {
-      setBnPrimaryText(
-        offline.matches.length > 0
-          ? offline.matches.map((m) => `${m.word} = ${m.bn}`).join('  |  ')
-          : 'শব্দটি নিচে লিখুন অথবা API Key যুক্ত করুন'
-      );
-    }
-  }, []);
-
-  const detectHoveredJapaneseAt = useCallback((dropX: number, dropY: number) => {
-    const entries = Array.from(viewRefs.current.entries());
-    if (entries.length === 0) return;
-
-    let checked = 0;
-    let bestHit: { jp: string; bn?: string; en?: string; area: number } | null = null;
-
-    entries.forEach(([id, ref]) => {
-      const meta = metaRefs.current.get(id);
-      if (!ref || !meta) {
-        checked++;
+      if (resolvedBn) {
+        setBnPrimaryText(resolvedBn);
         return;
       }
-      ref.measureInWindow((wx, wy, ww, wh) => {
-        checked++;
-        if (
-          ww > 0 &&
-          wh > 0 &&
-          dropX >= wx - 14 &&
-          dropX <= wx + ww + 14 &&
-          dropY >= wy - 14 &&
-          dropY <= wy + wh + 14
-        ) {
-          const area = ww * wh;
-          if (!bestHit || area < bestHit.area) {
-            bestHit = { ...meta, area };
-          }
-        }
 
-        if (checked === entries.length && bestHit) {
-          openBanglaTranslation(bestHit.jp, bestHit.bn, bestHit.en);
+      if (GEMINI_API_KEY && GEMINI_API_KEY !== 'PASTE_YOUR_KEY_HERE') {
+        setLoadingBnAI(true);
+        setBnPrimaryText('বাংলা অনুবাদ করা হচ্ছে...');
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key=${GEMINI_API_KEY}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [
+                  {
+                    role: 'user',
+                    parts: [
+                      {
+                        text: `Translate this beginner Japanese word or sentence into natural Bangla (বাংলা) and brief English. Return strictly JSON: {"bn": "বাংলা অর্থ", "en": "English meaning"}\nJapanese: ${clean}`,
+                      },
+                    ],
+                  },
+                ],
+                generationConfig: { responseMimeType: 'application/json' },
+              }),
+            }
+          );
+          const data = await res.json();
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            setBnPrimaryText(parsed.bn || 'অনুবাদ পাওয়া গেছে');
+            if (parsed.en) setBnSecondaryEn(parsed.en);
+          }
+        } catch {
+          setBnPrimaryText(
+            offline.matches.length > 0
+              ? offline.matches.map((m) => `${m.word} = ${m.bn}`).join(' • ')
+              : 'নিচের শব্দতালিকা দেখুন'
+          );
+        } finally {
+          setLoadingBnAI(false);
         }
+      } else {
+        setBnPrimaryText(
+          offline.matches.length > 0
+            ? offline.matches.map((m) => `${m.word} = ${m.bn}`).join('  |  ')
+            : 'শব্দটি নিচে লিখুন অথবা API Key যুক্ত করুন'
+        );
+      }
+    },
+    []
+  );
+
+  const detectHoveredJapaneseAt = useCallback(
+    (dropX: number, dropY: number) => {
+      const entries = Array.from(viewRefs.current.entries());
+      if (entries.length === 0) return;
+
+      let checked = 0;
+      let bestHit: { jp: string; bn?: string; en?: string; area: number } | null = null;
+
+      entries.forEach(([id, ref]) => {
+        const meta = metaRefs.current.get(id);
+        if (!ref || !meta) {
+          checked++;
+          return;
+        }
+        ref.measureInWindow((wx, wy, ww, wh) => {
+          checked++;
+          if (
+            ww > 0 &&
+            wh > 0 &&
+            dropX >= wx - 14 &&
+            dropX <= wx + ww + 14 &&
+            dropY >= wy - 14 &&
+            dropY <= wy + wh + 14
+          ) {
+            const area = ww * wh;
+            if (!bestHit || area < bestHit.area) {
+              bestHit = { ...meta, area };
+            }
+          }
+
+          if (checked === entries.length && bestHit) {
+            openBanglaTranslation(bestHit.jp, bestHit.bn, bestHit.en);
+          }
+        });
       });
-    });
-  }, [openBanglaTranslation]);
+    },
+    [openBanglaTranslation]
+  );
 
   /* eslint-disable react-hooks/refs */
   const lensPanResponder = useMemo(
     () =>
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
-        setIsDraggingLens(true);
-        Haptics.selectionAsync();
-        lensPan.setOffset({ x: lensPos.current.x, y: lensPos.current.y });
-        lensPan.setValue({ x: 0, y: 0 });
-      },
-      onPanResponderMove: Animated.event([null, { dx: lensPan.x, dy: lensPan.y }], {
-        useNativeDriver: false,
-      }),
-      onPanResponderRelease: (_, gesture) => {
-        lensPan.flattenOffset();
-        setIsDraggingLens(false);
-
-        const finalX = lensPos.current.x + gesture.dx;
-        const finalY = lensPos.current.y + gesture.dy;
-        const movedDistance = Math.hypot(gesture.dx, gesture.dy);
-        const centerX = finalX + 28;
-        const centerY = finalY + 28;
-
-        if (movedDistance < 8) {
-          const activeMeta = Array.from(metaRefs.current.values())[0];
-          if (activeMeta) {
-            openBanglaTranslation(activeMeta.jp, activeMeta.bn, activeMeta.en);
-          } else {
-            setBnTargetJp('わたし');
-            setBnPrimaryText('আমি');
-            setBnSecondaryEn('I, myself');
-            setBnModalOpen(true);
-          }
-        } else {
-          detectHoveredJapaneseAt(centerX, centerY);
-        }
-
-        const snapX = centerX < SCREEN_WIDTH / 2 ? 14 : SCREEN_WIDTH - 70;
-        const clampedY = Math.max(90, Math.min(SCREEN_HEIGHT - 170, finalY));
-        lensPos.current = { x: snapX, y: clampedY };
-
-        Animated.spring(lensPan, {
-          toValue: { x: snapX, y: clampedY },
-          damping: 18,
-          stiffness: 180,
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onPanResponderGrant: () => {
+          setIsDraggingLens(true);
+          Haptics.selectionAsync();
+          lensPan.setOffset({ x: lensPos.current.x, y: lensPos.current.y });
+          lensPan.setValue({ x: 0, y: 0 });
+        },
+        onPanResponderMove: Animated.event([null, { dx: lensPan.x, dy: lensPan.y }], {
           useNativeDriver: false,
-        }).start();
-      },
-    }),
+        }),
+        onPanResponderRelease: (_, gesture) => {
+          lensPan.flattenOffset();
+          setIsDraggingLens(false);
+
+          const finalX = lensPos.current.x + gesture.dx;
+          const finalY = lensPos.current.y + gesture.dy;
+          const movedDistance = Math.hypot(gesture.dx, gesture.dy);
+          const centerX = finalX + 28;
+          const centerY = finalY + 28;
+
+          if (movedDistance < 8) {
+            const activeMeta = Array.from(metaRefs.current.values())[0];
+            if (activeMeta) {
+              openBanglaTranslation(activeMeta.jp, activeMeta.bn, activeMeta.en);
+            } else {
+              setBnTargetJp('わたし');
+              setBnPrimaryText('আমি');
+              setBnSecondaryEn('I, myself');
+              setBnModalOpen(true);
+            }
+          } else {
+            detectHoveredJapaneseAt(centerX, centerY);
+          }
+
+          const snapX = centerX < SCREEN_WIDTH / 2 ? 14 : SCREEN_WIDTH - 70;
+          const clampedY = Math.max(90, Math.min(SCREEN_HEIGHT - 170, finalY));
+          lensPos.current = { x: snapX, y: clampedY };
+
+          Animated.spring(lensPan, {
+            toValue: { x: snapX, y: clampedY },
+            damping: 18,
+            stiffness: 180,
+            useNativeDriver: false,
+          }).start();
+        },
+      }),
     [lensPan, detectHoveredJapaneseAt, openBanglaTranslation]
   );
   /* eslint-enable react-hooks/refs */
@@ -605,51 +653,77 @@ export default function JLPTMasterApp() {
     setJustUnlockedNext(false);
   };
 
-  const openLesson = (lessonNum: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setSelectedLesson(lessonNum);
-    setIndex(0);
-    setShowFutureKanji(false);
-    generateNewQuizAttempt(lessonNum);
-    switchTab('vocab', 1);
+  const switchTab = useCallback(
+    (tab: TabType, tabIdx: number) => {
+      Haptics.selectionAsync();
+      setActiveTab(tab);
+      Animated.spring(pillTranslateX, {
+        toValue: tabIdx * TAB_SLOT_WIDTH,
+        damping: 17,
+        stiffness: 190,
+        mass: 0.8,
+        useNativeDriver: true,
+      }).start();
+    },
+    [pillTranslateX]
+  );
 
-    const greetings: Record<number, { jp: string; note: string }> = {
-      1: {
-        jp: 'はじめまして！ わたしは さとうです。 せんせいです。 おなまえは？',
-        note: 'Nice to meet you! I am Sato. I am a teacher. What is your name?',
-      },
-      2: {
-        jp: 'こんにちは！ これは なんですか？ あなたの かばんですか？',
-        note: 'Hello! What is this? Is it your bag?',
-      },
-      3: {
-        jp: 'すみません！ おてあらいは どちらですか？',
-        note: 'Excuse me! Where is the restroom?',
-      },
-      4: {
-        jp: 'いま なんじですか？ なんじに おきますか？',
-        note: 'What time is it now? What time do you wake up?',
-      },
-      5: {
-        jp: 'いつ がっこうへ いきますか？ でんしゃで いきますか？',
-        note: 'When do you go to school? Do you go by train?',
-      },
-    };
-    const g = greetings[lessonNum] || greetings[1];
-    setMessages([{ role: 'tutor', jp: g.jp, note: g.note }]);
-  };
+  const openLesson = useCallback(
+    (lessonNum: number) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setSelectedLesson(lessonNum);
+      setIndex(0);
+      setShowFutureKanji(false);
+      generateNewQuizAttempt(lessonNum);
+      switchTab('vocab', 1);
 
-  const switchTab = (tab: TabType, tabIdx: number) => {
-    Haptics.selectionAsync();
-    setActiveTab(tab);
-    Animated.spring(pillTranslateX, {
-      toValue: tabIdx * TAB_SLOT_WIDTH,
-      damping: 17,
-      stiffness: 190,
-      mass: 0.8,
-      useNativeDriver: true,
-    }).start();
-  };
+      const greetings: Record<number, { jp: string; note: string }> = {
+        1: {
+          jp: 'はじめまして！ わたしは さとうです。 せんせいです。 おなまえは？',
+          note: 'Nice to meet you! I am Sato. I am a teacher. What is your name?',
+        },
+        2: {
+          jp: 'こんにちは！ これは なんですか？ あなたの かばんですか？',
+          note: 'Hello! What is this? Is it your bag?',
+        },
+        3: {
+          jp: 'すみません！ おてあらいは どちらですか？',
+          note: 'Excuse me! Where is the restroom?',
+        },
+        4: {
+          jp: 'いま なんじですか？ なんじに おきますか？',
+          note: 'What time is it now? What time do you wake up?',
+        },
+        5: {
+          jp: 'いつ がっこうへ いきますか？ でんしゃで いきますか？',
+          note: 'When do you go to school? Do you go by train?',
+        },
+        6: {
+          jp: 'いっしょに ごはんを たべませんか？',
+          note: "Won't you eat a meal together? (Lesson 6)",
+        },
+        7: {
+          jp: 'にほんごで てがみを かきますか？',
+          note: 'Do you write letters in Japanese? (Lesson 7)',
+        },
+        8: {
+          jp: 'にほんごは むずかしいですが、 おもしろいですか？',
+          note: 'Is Japanese difficult, but interesting? (Lesson 8)',
+        },
+        9: {
+          jp: 'なにが すきですか？ おんがくが すきですか？',
+          note: 'What do you like? Do you like music? (Lesson 9)',
+        },
+        10: {
+          jp: 'つくえの うえに なにが ありますか？',
+          note: 'What is on top of the desk? (Lesson 10)',
+        },
+      };
+      const g = greetings[lessonNum] || greetings[1];
+      setMessages([{ role: 'tutor', jp: g.jp, note: g.note }]);
+    },
+    [switchTab]
+  );
 
   const currentQ = shuffledQuiz[qIndex];
   const handleSelectOption = (optIdx: number) => {
@@ -670,7 +744,12 @@ export default function JLPTMasterApp() {
     } else {
       setQuizDone(true);
       const passed = score / shuffledQuiz.length >= 0.75;
-      if (passed && selectedLesson && selectedLesson >= unlockedMax && selectedLesson < 5) {
+      if (
+        passed &&
+        selectedLesson &&
+        selectedLesson >= unlockedMax &&
+        selectedLesson < MAX_AVAILABLE_LESSON
+      ) {
         const nextLevel = selectedLesson + 1;
         setUnlockedMax(nextLevel);
         setJustUnlockedNext(true);
@@ -702,8 +781,13 @@ export default function JLPTMasterApp() {
     setLoadingAI(true);
     try {
       const maxL = selectedLesson || 1;
-      const cumulativeVocab = Array.from({ length: maxL }, (_, idx) => LESSONS_MAP[idx + 1]?.vocabulary || []).flat();
-      const allowedWords = cumulativeVocab.map((v: any) => `${v.word} (${v.meaning})`).join(', ');
+      const cumulativeVocab = Array.from(
+        { length: maxL },
+        (_, idx) => LESSONS_MAP[idx + 1]?.vocabulary || []
+      ).flat();
+      const allowedWords = cumulativeVocab
+        .map((v: any) => `${v.word || v.kana || v.kanji} (${v.meaning})`)
+        .join(', ');
 
       const systemPrompt = `You are Sato-sensei, a friendly Japanese tutor teaching Lesson ${maxL}.
 STRICT ZERO-LEAKAGE RULES:
@@ -750,9 +834,6 @@ STRICT ZERO-LEAKAGE RULES:
     }
   };
 
-  // ==========================================================================
-  // SCREEN A: HOME ROADMAP (LESSONS 1 - 25, LESSONS 1 - 5 READY NOW)
-  // ==========================================================================
   if (selectedLesson === null) {
     return (
       <SafeAreaView style={styles.screenRoot}>
@@ -766,18 +847,20 @@ STRICT ZERO-LEAKAGE RULES:
               style={{ width: 40, height: 40, borderRadius: 10 }}
               resizeMode="contain"
             />
-            <Text style={styles.appBrandBadge}>JLPT N5 — N1 MASTER • LESSONS 1–5 READY</Text>
+            <Text style={styles.appBrandBadge}>JLPT N5 — N1 MASTER • LESSONS 1–10 READY</Text>
           </View>
           <Text style={styles.roadmapTitle}>N5 Lesson Curriculum</Text>
           <Text style={styles.roadmapSub}>
-            Pass each shuffled quiz (75%+) to unlock the next lesson
+            {allChaptersUnlocked
+              ? 'All chapters unlocked locally for your testing'
+              : 'Pass each shuffled quiz (75%+) to unlock the next lesson'}
           </Text>
         </View>
 
         <ScrollView contentContainerStyle={styles.roadmapList} showsVerticalScrollIndicator={false}>
           {N5_ROADMAP.map((les) => {
-            const isAvailable = les.num <= 5;
-            const isUnlocked = les.num <= unlockedMax && isAvailable;
+            const isAvailable = les.num <= MAX_AVAILABLE_LESSON;
+            const isUnlocked = allChaptersUnlocked || (les.num <= unlockedMax && isAvailable);
 
             return (
               <TouchableOpacity
@@ -799,9 +882,9 @@ STRICT ZERO-LEAKAGE RULES:
                     Lesson {les.num}: {les.title}
                   </Text>
                   <Text style={styles.lessonCardSub}>
-                    {isAvailable && !isUnlocked
+                    {!isUnlocked && isAvailable
                       ? `Pass Lesson ${les.num - 1} Shuffled Quiz (75%+) to unlock`
-                      : !isAvailable
+                      : !isAvailable && !allChaptersUnlocked
                       ? 'Coming in next content pack'
                       : les.sub}
                   </Text>
@@ -816,563 +899,578 @@ STRICT ZERO-LEAKAGE RULES:
     );
   }
 
-  // ==========================================================================
-  // SCREEN B: STUDY VIEW + KANJI PAD + BANGLA LENS + LIQUID GLASS DECK
-  // ==========================================================================
   return (
     <HoverableContext.Provider value={hoverContextValue}>
       <SafeAreaView style={styles.screenRoot}>
-      <View style={styles.ambientOrbBlue} />
-      <View style={styles.ambientOrbViolet} />
-      <View style={styles.ambientOrbMint} />
+        <View style={styles.ambientOrbBlue} />
+        <View style={styles.ambientOrbViolet} />
+        <View style={styles.ambientOrbMint} />
 
-      <View style={styles.lessonTopBar}>
-        <TouchableOpacity
-          style={styles.backPillBtn}
-          onPress={() => {
-            Speech.stop();
-            setSelectedLesson(null);
-          }}
-        >
-          <Text style={styles.backPillText}>‹ Lessons</Text>
-        </TouchableOpacity>
+        <View style={styles.lessonTopBar}>
+          <TouchableOpacity
+            style={styles.backPillBtn}
+            onPress={() => {
+              Speech.stop();
+              setSelectedLesson(null);
+            }}
+          >
+            <Text style={styles.backPillText}>‹ Lessons</Text>
+          </TouchableOpacity>
 
-        <View style={{ alignItems: 'center', flex: 1 }}>
-          <Text style={styles.badge}>{currentLessonData.lessonId}</Text>
-          <Text style={styles.title} numberOfLines={1}>
-            {currentLessonData.title}
-          </Text>
+          <View style={{ alignItems: 'center', flex: 1 }}>
+            <Text style={styles.badge}>
+              {currentLessonData.lessonId || `LESSON ${selectedLesson}`}
+            </Text>
+            <Text style={styles.title} numberOfLines={1}>
+              {currentLessonData.title}
+            </Text>
+          </View>
+
+          <View style={{ width: 68 }} />
         </View>
 
-        <View style={{ width: 68 }} />
-      </View>
+        {isDraggingLens && (
+          <View style={styles.dragInstructionBanner}>
+            <Text style={styles.dragInstructionText}>
+              🎯 Drop অ Lens onto any highlighted Japanese box for বাংলা!
+            </Text>
+          </View>
+        )}
 
-      {isDraggingLens && (
-        <View style={styles.dragInstructionBanner}>
-          <Text style={styles.dragInstructionText}>
-            🎯 Drop অ Lens onto any highlighted Japanese box for বাংলা!
-          </Text>
-        </View>
-      )}
+        {activeTab === 'kana' && (
+          <View style={styles.contentPadding}>
+            <View style={styles.subToggleRow}>
+              {(['hiragana', 'katakana'] as const).map((script) => (
+                <TouchableOpacity
+                  key={script}
+                  style={[styles.subToggleBtn, kanaScript === script && styles.subToggleActive]}
+                  onPress={() => setKanaScript(script)}
+                >
+                  <Text
+                    style={[
+                      styles.subToggleText,
+                      kanaScript === script && styles.subToggleTextActive,
+                    ]}
+                  >
+                    {script === 'hiragana' ? 'あ Hiragana' : 'ア Katakana'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <ScrollView
+              contentContainerStyle={[styles.kanaGrid, { paddingBottom: 120 }]}
+              showsVerticalScrollIndicator={false}
+            >
+              {extraData[kanaScript].map((k) => (
+                <TouchableOpacity
+                  key={k.char}
+                  style={styles.kanaTile}
+                  onPress={() => speakJapanese(k.char)}
+                >
+                  <Text style={styles.kanaChar}>{k.char}</Text>
+                  <Text style={styles.kanaRomaji}>{k.romaji}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
-      {/* TAB 0: KANA */}
-      {activeTab === 'kana' && (
-        <View style={styles.contentPadding}>
-          <View style={styles.subToggleRow}>
-            {(['hiragana', 'katakana'] as const).map((script) => (
+        {activeTab === 'vocab' && (
+          <ScrollView
+            style={styles.contentPadding}
+            contentContainerStyle={{ paddingBottom: 125 }}
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={styles.counter}>
+              Word {index + 1} of {vocabList.length} • Drag অ over Japanese for বাংলা
+            </Text>
+
+            <View style={styles.card}>
+              {!!item.image && (
+                <View style={styles.miniArtCircle}>
+                  <Image
+                    source={{ uri: item.image }}
+                    style={styles.miniArtImage}
+                    resizeMode="contain"
+                  />
+                </View>
+              )}
+              {!!item.visualCue && <Text style={styles.visualCueText}>{item.visualCue}</Text>}
+
+              <HoverableJP
+                zoneId="vocab_main_word"
+                jp={itemWordText}
+                bn={item.bn}
+                en={item.meaning}
+                style={styles.hoverPad}
+              >
+                <Text style={styles.pureKanaWord}>{itemWordText}</Text>
+              </HoverableJP>
+
+              {!!item.romaji && <Text style={styles.readingText}>{item.romaji}</Text>}
+
+              {showFutureKanji && !!item.futureKanjiRef && (
+                <Text style={styles.futureKanjiBadge}>
+                  Kanji Preview: {item.futureKanjiRef}
+                </Text>
+              )}
+              <Text style={styles.meaning}>{item.meaning}</Text>
+
               <TouchableOpacity
-                key={script}
-                style={[styles.subToggleBtn, kanaScript === script && styles.subToggleActive]}
-                onPress={() => setKanaScript(script)}
+                style={styles.audioBtn}
+                onPress={() => speakJapanese(item.kana || itemWordText)}
+              >
+                <Text style={styles.audioBtnText}>🔊 Pronounce</Text>
+              </TouchableOpacity>
+
+              {!!itemExampleObj.jp && (
+                <>
+                  <View style={styles.divider} />
+
+                  <Text style={styles.exampleLabel}>EXAMPLE</Text>
+                  <HoverableJP
+                    zoneId="vocab_example_sentence"
+                    jp={itemExampleObj.jp}
+                    bn={itemExampleObj.bn}
+                    en={itemExampleObj.en}
+                    style={styles.hoverPad}
+                  >
+                    <Text style={styles.exampleJp}>{itemExampleObj.jp}</Text>
+                  </HoverableJP>
+                  <Text style={styles.exampleEn}>{itemExampleObj.en}</Text>
+
+                  <TouchableOpacity
+                    style={styles.sentenceAudioBtn}
+                    onPress={() => speakJapanese(itemExampleObj.jp)}
+                  >
+                    <Text style={styles.sentenceAudioText}>🔊 Play Sentence</Text>
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+
+            <View style={styles.bottomControls}>
+              <TouchableOpacity
+                style={styles.toggleBtn}
+                onPress={() => setShowFutureKanji(!showFutureKanji)}
+              >
+                <Text style={styles.toggleText}>
+                  {showFutureKanji ? 'Hide Kanji Preview' : 'Peek Kanji Preview'}
+                </Text>
+              </TouchableOpacity>
+
+              <View style={styles.navRow}>
+                <TouchableOpacity
+                  style={styles.navBtn}
+                  onPress={() =>
+                    setIndex((prev) => (prev - 1 + vocabList.length) % vocabList.length)
+                  }
+                >
+                  <Text style={styles.navText}>← Previous</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.navBtn, styles.primaryBtn]}
+                  onPress={() => setIndex((prev) => (prev + 1) % vocabList.length)}
+                >
+                  <Text style={[styles.navText, styles.primaryText]}>Next →</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </ScrollView>
+        )}
+
+        {activeTab === 'grammar' && (
+          <ScrollView
+            style={styles.contentPadding}
+            contentContainerStyle={{ paddingBottom: 120 }}
+            showsVerticalScrollIndicator={false}
+          >
+            {(currentLessonData.grammar || []).map((g: any, gIdx: number) => {
+              const gKey = g.id || `gram-${gIdx}`;
+              const exJp = g.exampleJp || g.exampleJa || '';
+              const exEn = g.exampleEn || '';
+              return (
+                <View key={gKey} style={styles.listCard}>
+                  <HoverableJP zoneId={`gram_pat_${gKey}`} jp={g.pattern} bn={g.bn} en={g.meaning}>
+                    <Text style={styles.grammarPattern}>{g.pattern}</Text>
+                  </HoverableJP>
+                  <Text style={styles.grammarMeaning}>{g.meaning}</Text>
+                  {!!g.explanation && <Text style={styles.grammarExplain}>{g.explanation}</Text>}
+                  {!!exJp && (
+                    <View style={styles.exampleBox}>
+                      <HoverableJP
+                        zoneId={`gram_ex_${gKey}`}
+                        jp={exJp}
+                        bn={g.bn}
+                        en={exEn}
+                      >
+                        <Text style={styles.exampleJpSmall}>{exJp}</Text>
+                      </HoverableJP>
+                      {!!exEn && <Text style={styles.exampleEnSmall}>{exEn}</Text>}
+                      <TouchableOpacity onPress={() => speakJapanese(exJp)}>
+                        <Text style={styles.inlineAudio}>🔊 Play Example</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </ScrollView>
+        )}
+
+        {activeTab === 'kanji' && (
+          <ScrollView
+            style={styles.contentPadding}
+            contentContainerStyle={{ paddingBottom: 120 }}
+            showsVerticalScrollIndicator={false}
+          >
+            {(currentLessonData.kanji || []).map((k: any) => (
+              <View key={k.char} style={styles.kanjiRowCard}>
+                <HoverableJP zoneId={`kanji_${k.char}`} jp={k.char} bn={k.bn} en={k.meaning}>
+                  <TouchableOpacity
+                    style={styles.kanjiCharBox}
+                    onPress={() => speakJapanese(k.kunyomi?.[0] || k.onyomi?.[0] || k.char)}
+                  >
+                    <Text style={styles.kanjiBigChar}>{k.char}</Text>
+                    {!!k.strokes && <Text style={styles.strokeCount}>{k.strokes} strokes</Text>}
+                  </TouchableOpacity>
+                </HoverableJP>
+                <View style={styles.kanjiDetails}>
+                  <View style={styles.kanjiTitleRow}>
+                    {!!k.image && (
+                      <Image
+                        source={{ uri: k.image }}
+                        style={styles.kanjiMiniIcon}
+                        resizeMode="contain"
+                      />
+                    )}
+                    <Text style={styles.kanjiMeaningTitle}>
+                      {k.meaning}
+                      {k.bn ? ` (${k.bn})` : ''}
+                    </Text>
+                  </View>
+                  {!!k.visualOrigin && <Text style={styles.originText}>{k.visualOrigin}</Text>}
+                  <Text style={styles.readingText}>
+                    Kun: {(k.kunyomi || []).join(', ')} • On: {(k.onyomi || []).join(', ')}
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.drawTriggerChip}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      setDrawingKanji(k);
+                    }}
+                  >
+                    <Text style={styles.drawTriggerText}>✍️ Draw Stroke Pad</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+        )}
+
+        {activeTab === 'practice' && (
+          <KeyboardAvoidingView
+            style={[styles.contentPadding, { paddingBottom: 102 }]}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            <View style={styles.subToggleRow}>
+              <TouchableOpacity
+                style={[styles.subToggleBtn, practiceMode === 'quiz' && styles.subToggleActive]}
+                onPress={() => setPracticeMode('quiz')}
               >
                 <Text
                   style={[
                     styles.subToggleText,
-                    kanaScript === script && styles.subToggleTextActive,
+                    practiceMode === 'quiz' && styles.subToggleTextActive,
                   ]}
                 >
-                  {script === 'hiragana' ? 'あ Hiragana' : 'ア Katakana'}
+                  🔀 Shuffled Quiz
                 </Text>
               </TouchableOpacity>
-            ))}
-          </View>
-          <ScrollView
-            contentContainerStyle={[styles.kanaGrid, { paddingBottom: 120 }]}
-            showsVerticalScrollIndicator={false}
-          >
-            {extraData[kanaScript].map((k) => (
               <TouchableOpacity
-                key={k.char}
-                style={styles.kanaTile}
-                onPress={() => speakJapanese(k.char)}
+                style={[styles.subToggleBtn, practiceMode === 'ai' && styles.subToggleActive]}
+                onPress={() => setPracticeMode('ai')}
               >
-                <Text style={styles.kanaChar}>{k.char}</Text>
-                <Text style={styles.kanaRomaji}>{k.romaji}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-      )}
-
-      {/* TAB 1: VOCABULARY */}
-      {activeTab === 'vocab' && (
-        <ScrollView
-          style={styles.contentPadding}
-          contentContainerStyle={{ paddingBottom: 125 }}
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.counter}>
-            Word {index + 1} of {vocabList.length} • Drag অ over Japanese for বাংলা
-          </Text>
-
-          <View style={styles.card}>
-            <View style={styles.miniArtCircle}>
-              <Image
-                source={{ uri: item.image }}
-                style={styles.miniArtImage}
-                resizeMode="contain"
-              />
-            </View>
-            <Text style={styles.visualCueText}>{item.visualCue}</Text>
-
-            <HoverableJP
-              zoneId="vocab_main_word"
-              jp={item.word}
-              bn={item.bn}
-              en={item.meaning}
-              style={styles.hoverPad}
-            >
-              <Text style={styles.pureKanaWord}>{item.word}</Text>
-            </HoverableJP>
-
-            {showFutureKanji && (
-              <Text style={styles.futureKanjiBadge}>
-                Kanji Preview: {item.futureKanjiRef}
-              </Text>
-            )}
-            <Text style={styles.meaning}>{item.meaning}</Text>
-
-            <TouchableOpacity
-              style={styles.audioBtn}
-              onPress={() => speakJapanese(item.word)}
-            >
-              <Text style={styles.audioBtnText}>🔊 Pronounce</Text>
-            </TouchableOpacity>
-
-            <View style={styles.divider} />
-
-            <Text style={styles.exampleLabel}>EXAMPLE</Text>
-            <HoverableJP
-              zoneId="vocab_example_sentence"
-              jp={item.example.jp}
-              bn={item.example.bn}
-              en={item.example.en}
-              style={styles.hoverPad}
-            >
-              <Text style={styles.exampleJp}>{item.example.jp}</Text>
-            </HoverableJP>
-            <Text style={styles.exampleEn}>{item.example.en}</Text>
-
-            <TouchableOpacity
-              style={styles.sentenceAudioBtn}
-              onPress={() => speakJapanese(item.example.jp)}
-            >
-              <Text style={styles.sentenceAudioText}>🔊 Play Sentence</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.bottomControls}>
-            <TouchableOpacity
-              style={styles.toggleBtn}
-              onPress={() => setShowFutureKanji(!showFutureKanji)}
-            >
-              <Text style={styles.toggleText}>
-                {showFutureKanji ? 'Hide Kanji Preview' : 'Peek Kanji Preview'}
-              </Text>
-            </TouchableOpacity>
-
-            <View style={styles.navRow}>
-              <TouchableOpacity
-                style={styles.navBtn}
-                onPress={() =>
-                  setIndex((prev) => (prev - 1 + vocabList.length) % vocabList.length)
-                }
-              >
-                <Text style={styles.navText}>← Previous</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.navBtn, styles.primaryBtn]}
-                onPress={() => setIndex((prev) => (prev + 1) % vocabList.length)}
-              >
-                <Text style={[styles.navText, styles.primaryText]}>Next →</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </ScrollView>
-      )}
-
-      {/* TAB 2: GRAMMAR */}
-      {activeTab === 'grammar' && (
-        <ScrollView
-          style={styles.contentPadding}
-          contentContainerStyle={{ paddingBottom: 120 }}
-          showsVerticalScrollIndicator={false}
-        >
-          {currentLessonData.grammar.map((g: any) => (
-            <View key={g.id} style={styles.listCard}>
-              <HoverableJP zoneId={`gram_pat_${g.id}`} jp={g.pattern} bn={g.bn} en={g.meaning}>
-                <Text style={styles.grammarPattern}>{g.pattern}</Text>
-              </HoverableJP>
-              <Text style={styles.grammarMeaning}>{g.meaning}</Text>
-              <Text style={styles.grammarExplain}>{g.explanation}</Text>
-              <View style={styles.exampleBox}>
-                <HoverableJP zoneId={`gram_ex_${g.id}`} jp={g.exampleJp} bn={g.bn} en={g.exampleEn}>
-                  <Text style={styles.exampleJpSmall}>{g.exampleJp}</Text>
-                </HoverableJP>
-                <Text style={styles.exampleEnSmall}>{g.exampleEn}</Text>
-                <TouchableOpacity onPress={() => speakJapanese(g.exampleJp)}>
-                  <Text style={styles.inlineAudio}>🔊 Play Example</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          ))}
-        </ScrollView>
-      )}
-
-      {/* TAB 3: KANJI + FINGER-DRAWING STROKE PAD */}
-      {activeTab === 'kanji' && (
-        <ScrollView
-          style={styles.contentPadding}
-          contentContainerStyle={{ paddingBottom: 120 }}
-          showsVerticalScrollIndicator={false}
-        >
-          {currentLessonData.kanji.map((k: any) => (
-            <View key={k.char} style={styles.kanjiRowCard}>
-              <HoverableJP zoneId={`kanji_${k.char}`} jp={k.char} bn={k.bn} en={k.meaning}>
-                <TouchableOpacity
-                  style={styles.kanjiCharBox}
-                  onPress={() => speakJapanese(k.kunyomi[0] || k.onyomi[0])}
+                <Text
+                  style={[
+                    styles.subToggleText,
+                    practiceMode === 'ai' && styles.subToggleTextActive,
+                  ]}
                 >
-                  <Text style={styles.kanjiBigChar}>{k.char}</Text>
-                  <Text style={styles.strokeCount}>{k.strokes} strokes</Text>
-                </TouchableOpacity>
-              </HoverableJP>
-              <View style={styles.kanjiDetails}>
-                <View style={styles.kanjiTitleRow}>
-                  <Image
-                    source={{ uri: k.image }}
-                    style={styles.kanjiMiniIcon}
-                    resizeMode="contain"
-                  />
-                  <Text style={styles.kanjiMeaningTitle}>
-                    {k.meaning} ({k.bn})
-                  </Text>
-                </View>
-                <Text style={styles.originText}>{k.visualOrigin}</Text>
-                <Text style={styles.readingText}>
-                  Kun: {k.kunyomi.join(', ')} • On: {k.onyomi.join(', ')}
+                  🎙️ AI Sensei
                 </Text>
-                <TouchableOpacity
-                  style={styles.drawTriggerChip}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setDrawingKanji(k);
-                  }}
-                >
-                  <Text style={styles.drawTriggerText}>✍️ Draw Stroke Pad</Text>
-                </TouchableOpacity>
-              </View>
+              </TouchableOpacity>
             </View>
-          ))}
-        </ScrollView>
-      )}
 
-      {/* TAB 4: SHUFFLED QUIZ + AI SENSEI */}
-      {activeTab === 'practice' && (
-        <KeyboardAvoidingView
-          style={[styles.contentPadding, { paddingBottom: 102 }]}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.subToggleRow}>
-            <TouchableOpacity
-              style={[styles.subToggleBtn, practiceMode === 'quiz' && styles.subToggleActive]}
-              onPress={() => setPracticeMode('quiz')}
-            >
-              <Text
-                style={[
-                  styles.subToggleText,
-                  practiceMode === 'quiz' && styles.subToggleTextActive,
-                ]}
-              >
-                🔀 Shuffled Quiz
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.subToggleBtn, practiceMode === 'ai' && styles.subToggleActive]}
-              onPress={() => setPracticeMode('ai')}
-            >
-              <Text
-                style={[
-                  styles.subToggleText,
-                  practiceMode === 'ai' && styles.subToggleTextActive,
-                ]}
-              >
-                🎙️ AI Sensei
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {practiceMode === 'quiz' ? (
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {quizDone ? (
-                <View style={styles.card}>
-                  <Text style={styles.pureKanaWord}>
-                    {score} / {shuffledQuiz.length}
-                  </Text>
-                  <Text style={styles.meaning}>
-                    {score / shuffledQuiz.length >= 0.75
-                      ? '🎉 Awesome! Passed with 75%+'
-                      : 'Keep practicing! Every retry deals fresh shuffled questions.'}
-                  </Text>
-
-                  {justUnlockedNext && selectedLesson && selectedLesson < 5 && (
-                    <TouchableOpacity
-                      style={[styles.primaryBtn, styles.unlockBannerBtn]}
-                      onPress={() => openLesson(selectedLesson + 1)}
-                    >
-                      <Text style={styles.primaryText}>
-                        🚀 Open Unlocked Lesson {selectedLesson + 1} →
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-
-                  <TouchableOpacity
-                    style={[styles.audioBtn, { marginTop: 14 }]}
-                    onPress={() => generateNewQuizAttempt(selectedLesson)}
-                  >
-                    <Text style={styles.audioBtnText}>🔀 New Shuffled Quiz</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                currentQ && (
-                  <View style={styles.listCard}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={styles.counter}>
-                        Question {qIndex + 1} of {shuffledQuiz.length} (Randomized)
-                      </Text>
-                      <TouchableOpacity onPress={() => generateNewQuizAttempt(selectedLesson)}>
-                        <Text style={{ fontSize: 12, color: '#1A73E8', fontWeight: '700' }}>
-                          🔀 Reshuffle
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-
-                    <Text style={styles.quizQuestion}>{currentQ.question}</Text>
-
-                    {currentQ.options.map((opt: string, idx: number) => {
-                      const isPicked = selectedOpt === idx;
-                      const isAnswer = idx === currentQ.answerIndex;
-                      let optStyle: any = styles.quizOption;
-                      if (selectedOpt !== null) {
-                        if (isAnswer) optStyle = [styles.quizOption, styles.quizCorrect];
-                        else if (isPicked) optStyle = [styles.quizOption, styles.quizWrong];
-                      }
-                      return (
-                        <HoverableJP key={opt} zoneId={`quiz_opt_${idx}`} jp={opt}>
-                          <TouchableOpacity
-                            style={optStyle}
-                            onPress={() => {
-                              handleSelectOption(idx);
-                              speakJapanese(opt);
-                            }}
-                          >
-                            <Text style={styles.quizOptText}>{opt}</Text>
-                          </TouchableOpacity>
-                        </HoverableJP>
-                      );
-                    })}
-
-                    {selectedOpt !== null && (
-                      <View style={styles.exampleBox}>
-                        <Text style={styles.grammarExplain}>{currentQ.explanation}</Text>
-                        <TouchableOpacity
-                          style={[styles.primaryBtn, styles.nextQBtn]}
-                          onPress={handleNextQuestion}
-                        >
-                          <Text style={styles.primaryText}>Next Question →</Text>
-                        </TouchableOpacity>
-                      </View>
-                    )}
-                  </View>
-                )
-              )}
-            </ScrollView>
-          ) : (
-            <View style={{ flex: 1, justifyContent: 'space-between' }}>
+            {practiceMode === 'quiz' ? (
               <ScrollView showsVerticalScrollIndicator={false}>
-                {messages.map((m, i) => (
-                  <HoverableJP key={i} zoneId={`chat_msg_${i}`} jp={m.jp}>
-                    <View
-                      style={[
-                        styles.chatBubble,
-                        m.role === 'user' ? styles.userBubble : styles.tutorBubble,
-                      ]}
-                    >
-                      <Text
-                        style={
-                          m.role === 'user' ? styles.userChatText : styles.tutorChatText
-                        }
-                      >
-                        {m.jp}
-                      </Text>
-                      {m.note && <Text style={styles.tutorNoteText}>{m.note}</Text>}
-                      {m.role === 'tutor' && (
-                        <TouchableOpacity onPress={() => speakJapanese(m.jp)}>
-                          <Text style={styles.inlineAudio}>🔊 Replay Voice</Text>
+                {quizDone ? (
+                  <View style={styles.card}>
+                    <Text style={styles.pureKanaWord}>
+                      {score} / {shuffledQuiz.length}
+                    </Text>
+                    <Text style={styles.meaning}>
+                      {score / shuffledQuiz.length >= 0.75
+                        ? '🎉 Awesome! Passed with 75%+'
+                        : 'Keep practicing! Every retry deals fresh shuffled questions.'}
+                    </Text>
+
+                    {justUnlockedNext &&
+                      selectedLesson &&
+                      selectedLesson < MAX_AVAILABLE_LESSON && (
+                        <TouchableOpacity
+                          style={[styles.primaryBtn, styles.unlockBannerBtn]}
+                          onPress={() => openLesson(selectedLesson + 1)}
+                        >
+                          <Text style={styles.primaryText}>
+                            🚀 Open Unlocked Lesson {selectedLesson + 1} →
+                          </Text>
                         </TouchableOpacity>
                       )}
+
+                    <TouchableOpacity
+                      style={[styles.audioBtn, { marginTop: 14 }]}
+                      onPress={() => generateNewQuizAttempt(selectedLesson)}
+                    >
+                      <Text style={styles.audioBtnText}>🔀 New Shuffled Quiz</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  currentQ && (
+                    <View style={styles.listCard}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={styles.counter}>
+                          Question {qIndex + 1} of {shuffledQuiz.length} (Randomized)
+                        </Text>
+                        <TouchableOpacity onPress={() => generateNewQuizAttempt(selectedLesson)}>
+                          <Text style={{ fontSize: 12, color: '#1A73E8', fontWeight: '700' }}>
+                            🔀 Reshuffle
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+
+                      <Text style={styles.quizQuestion}>{currentQ.question}</Text>
+
+                      {currentQ.options.map((opt: string, idx: number) => {
+                        const isPicked = selectedOpt === idx;
+                        const isAnswer = idx === currentQ.answerIndex;
+                        let optStyle: any = styles.quizOption;
+                        if (selectedOpt !== null) {
+                          if (isAnswer) optStyle = [styles.quizOption, styles.quizCorrect];
+                          else if (isPicked) optStyle = [styles.quizOption, styles.quizWrong];
+                        }
+                        return (
+                          <HoverableJP key={opt} zoneId={`quiz_opt_${idx}`} jp={opt}>
+                            <TouchableOpacity
+                              style={optStyle}
+                              onPress={() => {
+                                handleSelectOption(idx);
+                                speakJapanese(opt);
+                              }}
+                            >
+                              <Text style={styles.quizOptText}>{opt}</Text>
+                            </TouchableOpacity>
+                          </HoverableJP>
+                        );
+                      })}
+
+                      {selectedOpt !== null && (
+                        <View style={styles.exampleBox}>
+                          <Text style={styles.grammarExplain}>{currentQ.explanation}</Text>
+                          <TouchableOpacity
+                            style={[styles.primaryBtn, styles.nextQBtn]}
+                            onPress={handleNextQuestion}
+                          >
+                            <Text style={styles.primaryText}>Next Question →</Text>
+                          </TouchableOpacity>
+                        </View>
+                      )}
                     </View>
-                  </HoverableJP>
-                ))}
-                {loadingAI && (
-                  <ActivityIndicator size="small" color="#1A73E8" style={{ marginVertical: 10 }} />
+                  )
                 )}
               </ScrollView>
-
-              <View style={styles.chatInputRow}>
-                <TextInput
-                  style={styles.chatInput}
-                  placeholder="Speak (🎤) or type in Japanese..."
-                  value={userInput}
-                  onChangeText={setUserInput}
-                  onSubmitEditing={sendToAITutor}
-                />
-                <TouchableOpacity style={styles.sendBtn} onPress={sendToAITutor}>
-                  <Text style={styles.primaryText}>Send</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
-        </KeyboardAvoidingView>
-      )}
-
-      {/* Finger-Drawing Kanji Pad Modal */}
-      <KanjiDrawingModal
-        kanjiItem={drawingKanji}
-        onClose={() => setDrawingKanji(null)}
-        onSpeak={speakJapanese}
-      />
-
-      {/* Draggable Floating Bangla Lens ("অ") */}
-      <Animated.View
-        {...lensPanResponder.panHandlers}
-        style={[
-          styles.floatingBanglaLens,
-          isDraggingLens && styles.floatingBanglaLensActive,
-          { transform: lensPan.getTranslateTransform() },
-        ]}
-      >
-        <Text style={styles.banglaLensSymbol}>অ</Text>
-        <Text style={styles.banglaLensMiniLabel}>বাংলা</Text>
-      </Animated.View>
-
-      {/* Bangla Translation Popup Modal */}
-      <Modal
-        visible={bnModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setBnModalOpen(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.banglaGlassCard}>
-            <View style={styles.banglaCardHeader}>
-              <Text style={styles.banglaBadge}>অ • JAPANESE → বাংলা LENS</Text>
-              <TouchableOpacity onPress={() => setBnModalOpen(false)}>
-                <Text style={styles.closeBtnText}>✕</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.jpTargetRow}>
-              <Text style={styles.modalJpText}>{bnTargetJp}</Text>
-              <TouchableOpacity
-                style={styles.miniSpeakerBtn}
-                onPress={() => speakJapanese(bnTargetJp)}
-              >
-                <Text style={{ fontSize: 16 }}>🔊</Text>
-              </TouchableOpacity>
-            </View>
-
-            {loadingBnAI ? (
-              <ActivityIndicator size="small" color="#059669" style={{ marginVertical: 12 }} />
             ) : (
-              <Text style={styles.modalBanglaMain}>{bnPrimaryText}</Text>
-            )}
-
-            {!!bnSecondaryEn && (
-              <Text style={styles.modalEnglishSub}>English: {bnSecondaryEn}</Text>
-            )}
-
-            {bnWordChips.length > 0 && (
-              <View style={styles.wordChipSection}>
-                <Text style={styles.chipSectionLabel}>WORD BREAKDOWN (শব্দার্থ):</Text>
-                <View style={styles.chipWrap}>
-                  {bnWordChips.map((c) => (
-                    <TouchableOpacity
-                      key={c.word}
-                      style={styles.wordChip}
-                      onPress={() => speakJapanese(c.word.replace('～', ''))}
-                    >
-                      <Text style={styles.wordChipJp}>{c.word}</Text>
-                      <Text style={styles.wordChipBn}>{c.bn}</Text>
-                    </TouchableOpacity>
+              <View style={{ flex: 1, justifyContent: 'space-between' }}>
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  {messages.map((m, i) => (
+                    <HoverableJP key={i} zoneId={`chat_msg_${i}`} jp={m.jp}>
+                      <View
+                        style={[
+                          styles.chatBubble,
+                          m.role === 'user' ? styles.userBubble : styles.tutorBubble,
+                        ]}
+                      >
+                        <Text
+                          style={
+                            m.role === 'user' ? styles.userChatText : styles.tutorChatText
+                          }
+                        >
+                          {m.jp}
+                        </Text>
+                        {m.note && <Text style={styles.tutorNoteText}>{m.note}</Text>}
+                        {m.role === 'tutor' && (
+                          <TouchableOpacity onPress={() => speakJapanese(m.jp)}>
+                            <Text style={styles.inlineAudio}>🔊 Replay Voice</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </HoverableJP>
                   ))}
+                  {loadingAI && (
+                    <ActivityIndicator size="small" color="#1A73E8" style={{ marginVertical: 10 }} />
+                  )}
+                </ScrollView>
+
+                <View style={styles.chatInputRow}>
+                  <TextInput
+                    style={styles.chatInput}
+                    placeholder="Speak (🎤) or type in Japanese..."
+                    value={userInput}
+                    onChangeText={setUserInput}
+                    onSubmitEditing={sendToAITutor}
+                  />
+                  <TouchableOpacity style={styles.sendBtn} onPress={sendToAITutor}>
+                    <Text style={styles.primaryText}>Send</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
             )}
+          </KeyboardAvoidingView>
+        )}
 
-            <View style={styles.customLookupRow}>
-              <TextInput
-                style={styles.customLookupInput}
-                placeholder="Type/paste any Japanese word for বাংলা..."
-                value={customLookupInput}
-                onChangeText={setCustomLookupInput}
-                onSubmitEditing={() => {
-                  if (customLookupInput.trim()) {
-                    openBanglaTranslation(customLookupInput);
-                    setCustomLookupInput('');
-                  }
-                }}
-              />
-              <TouchableOpacity
-                style={styles.customLookupBtn}
-                onPress={() => {
-                  if (customLookupInput.trim()) {
-                    openBanglaTranslation(customLookupInput);
-                    setCustomLookupInput('');
-                  }
-                }}
-              >
-                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>
-                  অনুবাদ
-                </Text>
-              </TouchableOpacity>
+        <KanjiDrawingModal
+          kanjiItem={drawingKanji}
+          onClose={() => setDrawingKanji(null)}
+          onSpeak={speakJapanese}
+        />
+
+        <Animated.View
+          {...lensPanResponder.panHandlers}
+          style={[
+            styles.floatingBanglaLens,
+            isDraggingLens && styles.floatingBanglaLensActive,
+            { transform: lensPan.getTranslateTransform() },
+          ]}
+        >
+          <Text style={styles.banglaLensSymbol}>অ</Text>
+          <Text style={styles.banglaLensMiniLabel}>বাংলা</Text>
+        </Animated.View>
+
+        <Modal
+          visible={bnModalOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setBnModalOpen(false)}
+        >
+          <View style={styles.modalBackdrop}>
+            <View style={styles.banglaGlassCard}>
+              <View style={styles.banglaCardHeader}>
+                <Text style={styles.banglaBadge}>অ • JAPANESE → বাংলা LENS</Text>
+                <TouchableOpacity onPress={() => setBnModalOpen(false)}>
+                  <Text style={styles.closeBtnText}>✕</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.jpTargetRow}>
+                <Text style={styles.modalJpText}>{bnTargetJp}</Text>
+                <TouchableOpacity
+                  style={styles.miniSpeakerBtn}
+                  onPress={() => speakJapanese(bnTargetJp)}
+                >
+                  <Text style={{ fontSize: 16 }}>🔊</Text>
+                </TouchableOpacity>
+              </View>
+
+              {loadingBnAI ? (
+                <ActivityIndicator size="small" color="#059669" style={{ marginVertical: 12 }} />
+              ) : (
+                <Text style={styles.modalBanglaMain}>{bnPrimaryText}</Text>
+              )}
+
+              {!!bnSecondaryEn && (
+                <Text style={styles.modalEnglishSub}>English: {bnSecondaryEn}</Text>
+              )}
+
+              {bnWordChips.length > 0 && (
+                <View style={styles.wordChipSection}>
+                  <Text style={styles.chipSectionLabel}>WORD BREAKDOWN (শব্দার্থ):</Text>
+                  <View style={styles.chipWrap}>
+                    {bnWordChips.map((c) => (
+                      <TouchableOpacity
+                        key={c.word}
+                        style={styles.wordChip}
+                        onPress={() => speakJapanese(c.word.replace('～', ''))}
+                      >
+                        <Text style={styles.wordChipJp}>{c.word}</Text>
+                        <Text style={styles.wordChipBn}>{c.bn}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              )}
+
+              <View style={styles.customLookupRow}>
+                <TextInput
+                  style={styles.customLookupInput}
+                  placeholder="Type/paste any Japanese word for বাংলা..."
+                  value={customLookupInput}
+                  onChangeText={setCustomLookupInput}
+                  onSubmitEditing={() => {
+                    if (customLookupInput.trim()) {
+                      openBanglaTranslation(customLookupInput);
+                      setCustomLookupInput('');
+                    }
+                  }}
+                />
+                <TouchableOpacity
+                  style={styles.customLookupBtn}
+                  onPress={() => {
+                    if (customLookupInput.trim()) {
+                      openBanglaTranslation(customLookupInput);
+                      setCustomLookupInput('');
+                    }
+                  }}
+                >
+                  <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>
+                    অনুবাদ
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
 
-      {/* Floating iOS Liquid Glass Bottom Deck */}
-      <View style={styles.glassDeckOuterShadow} pointerEvents="box-none">
-        <BlurView intensity={75} tint="systemChromeMaterialLight" style={styles.glassDeckBlur}>
-          <View style={styles.glassSpecularRim} pointerEvents="none" />
-          <Animated.View
-            pointerEvents="none"
-            style={[styles.fluidGlassLens, { transform: [{ translateX: pillTranslateX }] }]}
-          />
+        <View style={styles.glassDeckOuterShadow} pointerEvents="box-none">
+          <BlurView intensity={75} tint="systemChromeMaterialLight" style={styles.glassDeckBlur}>
+            <View style={styles.glassSpecularRim} pointerEvents="none" />
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.fluidGlassLens, { transform: [{ translateX: pillTranslateX }] }]}
+            />
 
-          {TABS.map((t, idx) => {
-            const focused = activeTab === t.key;
-            return (
-              <TouchableOpacity
-                key={t.key}
-                activeOpacity={0.75}
-                style={styles.glassTabSlot}
-                onPress={() => switchTab(t.key, idx)}
-              >
-                <Text style={[styles.glassTabIcon, focused && styles.glassTabIconActive]}>
-                  {t.icon}
-                </Text>
-                <Text
-                  style={[styles.glassTabLabel, focused && styles.glassTabLabelActive]}
-                  numberOfLines={1}
+            {TABS.map((t, idx) => {
+              const focused = activeTab === t.key;
+              return (
+                <TouchableOpacity
+                  key={t.key}
+                  activeOpacity={0.75}
+                  style={styles.glassTabSlot}
+                  onPress={() => switchTab(t.key, idx)}
                 >
-                  {t.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </BlurView>
-      </View>
+                  <Text style={[styles.glassTabIcon, focused && styles.glassTabIconActive]}>
+                    {t.icon}
+                  </Text>
+                  <Text
+                    style={[styles.glassTabLabel, focused && styles.glassTabLabelActive]}
+                    numberOfLines={1}
+                  >
+                    {t.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </BlurView>
+        </View>
       </SafeAreaView>
     </HoverableContext.Provider>
   );
@@ -1435,7 +1533,6 @@ const styles = StyleSheet.create({
   customLookupInput: { flex: 1, backgroundColor: '#F1F5F9', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: 13 },
   customLookupBtn: { backgroundColor: '#059669', borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
 
-  // Finger-Drawing Kanji Pad Modal Styles
   drawModalCard: { width: '100%', backgroundColor: '#FFFFFF', borderRadius: 26, padding: 18, alignItems: 'center', shadowColor: '#0F172A', shadowOpacity: 0.22, shadowRadius: 24 },
   drawTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A', marginBottom: 4, textAlign: 'center' },
   drawCanvasBox: { backgroundColor: '#F8FAFC', borderRadius: 20, borderWidth: 2, borderColor: '#CBD5E1', marginVertical: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
