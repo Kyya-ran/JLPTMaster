@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+﻿import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
@@ -126,19 +126,19 @@ const LESSONS_MAP: Record<number, any> = {
 };
 
 const TABS: { key: TabType; icon: string; label: string }[] = [
-  { key: 'kana', icon: 'あ', label: 'Kana' },
-  { key: 'vocab', icon: '🎴', label: 'Vocab' },
-  { key: 'grammar', icon: '📐', label: 'Grammar' },
-  { key: 'kanji', icon: '漢', label: 'Kanji' },
-  { key: 'practice', icon: '✨', label: 'AI & Quiz' },
+  { key: 'kana', icon: 'Òüé', label: 'Kana' },
+  { key: 'vocab', icon: '­ƒÄ┤', label: 'Vocab' },
+  { key: 'grammar', icon: '­ƒôÉ', label: 'Grammar' },
+  { key: 'kanji', icon: 'µ╝ó', label: 'Kanji' },
+  { key: 'practice', icon: 'Ô£¿', label: 'AI & Quiz' },
 ];
 
 const N5_ROADMAP = [
-  { num: 1, title: 'Introductions, Countries & Identity', sub: '38 Words • 6 Grammar • 10 Kanji' },
-  { num: 2, title: 'Objects, Stationery & Ownership', sub: '34 Words • 4 Grammar • 12 Kanji' },
-  { num: 3, title: 'Places, Buildings & Prices', sub: '20 Words • 4 Grammar • 6 Kanji' },
-  { num: 4, title: 'Time, Hours & Daily Verbs', sub: '17 Words • 4 Grammar • 6 Kanji' },
-  { num: 5, title: 'Going, Coming & Transport', sub: '16 Words • 4 Grammar • 5 Kanji' },
+  { num: 1, title: 'Introductions, Countries & Identity', sub: '38 Words ÔÇó 6 Grammar ÔÇó 10 Kanji' },
+  { num: 2, title: 'Objects, Stationery & Ownership', sub: '34 Words ÔÇó 4 Grammar ÔÇó 12 Kanji' },
+  { num: 3, title: 'Places, Buildings & Prices', sub: '20 Words ÔÇó 4 Grammar ÔÇó 6 Kanji' },
+  { num: 4, title: 'Time, Hours & Daily Verbs', sub: '17 Words ÔÇó 4 Grammar ÔÇó 6 Kanji' },
+  { num: 5, title: 'Going, Coming & Transport', sub: '16 Words ÔÇó 4 Grammar ÔÇó 5 Kanji' },
   ...Array.from({ length: 20 }, (_, i) => ({
     num: i + 6,
     title: `N5 Master Lesson ${i + 6}`,
@@ -181,7 +181,7 @@ function lookupOfflineBangla(jpText: string): {
   let exactEn: string | undefined;
 
   for (const v of ALL_VOCAB) {
-    const baseWord = v.word.replace('～', '');
+    const baseWord = v.word.replace('´¢×', '');
     if (clean === v.word || clean === baseWord) {
       exactBn = v.bn;
       exactEn = v.meaning;
@@ -269,15 +269,15 @@ function KanjiDrawingModal({
         <View style={styles.drawModalCard}>
           <View style={styles.banglaCardHeader}>
             <Text style={styles.badge}>
-              KANJI PAD • {strokes.length} / {kanjiItem.strokes} STROKES
+              KANJI PAD ÔÇó {strokes.length} / {kanjiItem.strokes} STROKES
             </Text>
             <TouchableOpacity onPress={onClose}>
-              <Text style={styles.closeBtnText}>✕</Text>
+              <Text style={styles.closeBtnText}>Ô£ò</Text>
             </TouchableOpacity>
           </View>
 
           <Text style={styles.drawTitle}>
-            {kanjiItem.char} — {kanjiItem.meaning} ({kanjiItem.bn})
+            {kanjiItem.char} ÔÇö {kanjiItem.meaning} ({kanjiItem.bn})
           </Text>
           <Text style={styles.helperHint}>
             Draw each stroke with your finger inside the grid below
@@ -328,7 +328,7 @@ function KanjiDrawingModal({
               style={styles.drawSmallBtn}
               onPress={() => setStrokes((prev) => prev.slice(0, -1))}
             >
-              <Text style={styles.drawSmallBtnText}>↩ Undo</Text>
+              <Text style={styles.drawSmallBtnText}>Ôå® Undo</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.drawSmallBtn}
@@ -337,21 +337,21 @@ function KanjiDrawingModal({
                 setCurrentPath('');
               }}
             >
-              <Text style={styles.drawSmallBtnText}>🗑 Clear</Text>
+              <Text style={styles.drawSmallBtnText}>­ƒùæ Clear</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.drawSmallBtn}
               onPress={() => setShowGuide((g) => !g)}
             >
               <Text style={styles.drawSmallBtnText}>
-                {showGuide ? '👁 Hide Guide' : '👁 Guide'}
+                {showGuide ? '­ƒæü Hide Guide' : '­ƒæü Guide'}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.drawSmallBtn, styles.primaryBtn]}
               onPress={() => onSpeak(kanjiItem.kunyomi[0] || kanjiItem.onyomi[0])}
             >
-              <Text style={styles.primaryText}>🔊 Voice</Text>
+              <Text style={styles.primaryText}>­ƒöè Voice</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -388,7 +388,7 @@ export default function JLPTMasterApp() {
   const [userInput, setUserInput] = useState('');
   const [loadingAI, setLoadingAI] = useState(false);
 
-  // Floating Bangla Lens ("অ") State
+  // Floating Bangla Lens ("Óªà") State
   const hitZonesRef = useRef(new Map<string, HitZone>());
   const viewRefs = useRef(new Map<string, HostInstance>());
   const metaRefs = useRef(new Map<string, { jp: string; bn?: string; en?: string }>());
@@ -457,7 +457,7 @@ export default function JLPTMasterApp() {
 
     if (GEMINI_API_KEY && GEMINI_API_KEY !== 'PASTE_YOUR_KEY_HERE') {
       setLoadingBnAI(true);
-      setBnPrimaryText('বাংলা অনুবাদ করা হচ্ছে...');
+      setBnPrimaryText('Óª¼Óª¥ÓªéÓª▓Óª¥ ÓªàÓª¿ÓºüÓª¼Óª¥Óªª ÓªòÓª░Óª¥ Óª╣ÓªÜÓºìÓªøÓºç...');
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key=${GEMINI_API_KEY}`,
@@ -470,7 +470,7 @@ export default function JLPTMasterApp() {
                   role: 'user',
                   parts: [
                     {
-                      text: `Translate this beginner Japanese word or sentence into natural Bangla (বাংলা) and brief English. Return strictly JSON: {"bn": "বাংলা অর্থ", "en": "English meaning"}\nJapanese: ${clean}`,
+                      text: `Translate this beginner Japanese word or sentence into natural Bangla (Óª¼Óª¥ÓªéÓª▓Óª¥) and brief English. Return strictly JSON: {"bn": "Óª¼Óª¥ÓªéÓª▓Óª¥ ÓªàÓª░ÓºìÓªÑ", "en": "English meaning"}\nJapanese: ${clean}`,
                     },
                   ],
                 },
@@ -483,14 +483,14 @@ export default function JLPTMasterApp() {
         const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (raw) {
           const parsed = JSON.parse(raw);
-          setBnPrimaryText(parsed.bn || 'অনুবাদ পাওয়া গেছে');
+          setBnPrimaryText(parsed.bn || 'ÓªàÓª¿ÓºüÓª¼Óª¥Óªª Óª¬Óª¥ÓªôÓª»Óª╝Óª¥ ÓªùÓºçÓªøÓºç');
           if (parsed.en) setBnSecondaryEn(parsed.en);
         }
       } catch {
         setBnPrimaryText(
           offline.matches.length > 0
-            ? offline.matches.map((m) => `${m.word} = ${m.bn}`).join(' • ')
-            : 'নিচের শব্দতালিকা দেখুন'
+            ? offline.matches.map((m) => `${m.word} = ${m.bn}`).join(' ÔÇó ')
+            : 'Óª¿Óª┐ÓªÜÓºçÓª░ ÓªÂÓª¼ÓºìÓªªÓªñÓª¥Óª▓Óª┐ÓªòÓª¥ ÓªªÓºçÓªûÓºüÓª¿'
         );
       } finally {
         setLoadingBnAI(false);
@@ -499,7 +499,7 @@ export default function JLPTMasterApp() {
       setBnPrimaryText(
         offline.matches.length > 0
           ? offline.matches.map((m) => `${m.word} = ${m.bn}`).join('  |  ')
-          : 'শব্দটি নিচে লিখুন অথবা API Key যুক্ত করুন'
+          : 'ÓªÂÓª¼ÓºìÓªªÓªƒÓª┐ Óª¿Óª┐ÓªÜÓºç Óª▓Óª┐ÓªûÓºüÓª¿ ÓªàÓªÑÓª¼Óª¥ API Key Óª»ÓºüÓªòÓºìÓªñ ÓªòÓª░ÓºüÓª¿'
       );
     }
   }, []);
@@ -569,8 +569,8 @@ export default function JLPTMasterApp() {
           if (activeMeta) {
             openBanglaTranslation(activeMeta.jp, activeMeta.bn, activeMeta.en);
           } else {
-            setBnTargetJp('わたし');
-            setBnPrimaryText('আমি');
+            setBnTargetJp('ÒéÅÒüƒÒüù');
+            setBnPrimaryText('ÓªåÓª«Óª┐');
             setBnSecondaryEn('I, myself');
             setBnModalOpen(true);
           }
@@ -615,23 +615,23 @@ export default function JLPTMasterApp() {
 
     const greetings: Record<number, { jp: string; note: string }> = {
       1: {
-        jp: 'はじめまして！ わたしは さとうです。 せんせいです。 おなまえは？',
+        jp: 'Òü»ÒüÿÒéüÒü¥ÒüùÒüª´╝ü ÒéÅÒüƒÒüùÒü» ÒüòÒü¿ÒüåÒüºÒüÖÒÇé ÒüøÒéôÒüøÒüäÒüºÒüÖÒÇé ÒüèÒü¬Òü¥ÒüêÒü»´╝ƒ',
         note: 'Nice to meet you! I am Sato. I am a teacher. What is your name?',
       },
       2: {
-        jp: 'こんにちは！ これは なんですか？ あなたの かばんですか？',
+        jp: 'ÒüôÒéôÒü½ÒüíÒü»´╝ü ÒüôÒéîÒü» Òü¬ÒéôÒüºÒüÖÒüï´╝ƒ ÒüéÒü¬ÒüƒÒü« ÒüïÒü░ÒéôÒüºÒüÖÒüï´╝ƒ',
         note: 'Hello! What is this? Is it your bag?',
       },
       3: {
-        jp: 'すみません！ おてあらいは どちらですか？',
+        jp: 'ÒüÖÒü┐Òü¥ÒüøÒéô´╝ü ÒüèÒüªÒüéÒéëÒüäÒü» Òü®ÒüíÒéëÒüºÒüÖÒüï´╝ƒ',
         note: 'Excuse me! Where is the restroom?',
       },
       4: {
-        jp: 'いま なんじですか？ なんじに おきますか？',
+        jp: 'ÒüäÒü¥ Òü¬ÒéôÒüÿÒüºÒüÖÒüï´╝ƒ Òü¬ÒéôÒüÿÒü½ ÒüèÒüìÒü¥ÒüÖÒüï´╝ƒ',
         note: 'What time is it now? What time do you wake up?',
       },
       5: {
-        jp: 'いつ がっこうへ いきますか？ でんしゃで いきますか？',
+        jp: 'ÒüäÒüñ ÒüîÒüúÒüôÒüåÒü© ÒüäÒüìÒü¥ÒüÖÒüï´╝ƒ ÒüºÒéôÒüùÒéâÒüº ÒüäÒüìÒü¥ÒüÖÒüï´╝ƒ',
         note: 'When do you go to school? Do you go by train?',
       },
     };
@@ -692,7 +692,7 @@ export default function JLPTMasterApp() {
         ...updatedMsgs,
         {
           role: 'tutor',
-          jp: 'APIキーを いれてください。',
+          jp: 'APIÒé¡Òâ╝ÒéÆ ÒüäÒéîÒüªÒüÅÒüáÒüòÒüäÒÇé',
           note: 'Add your free Gemini API key in .env and restart npx expo start!',
         },
       ]);
@@ -710,7 +710,7 @@ STRICT ZERO-LEAKAGE RULES:
 1. Write ALL Japanese strictly in Hiragana and Katakana ONLY. Zero Kanji.
 2. Focus on Lessons 1-${maxL} vocabulary: ${allowedWords}.
 3. Keep Japanese reply to 1-2 short sentences + ask an easy follow-up question.
-4. Reply strictly in JSON: {"jp": "pure kana reply", "note": "English + বাংলা (Bangla) translation & tip"}`;
+4. Reply strictly in JSON: {"jp": "pure kana reply", "note": "English + Óª¼Óª¥ÓªéÓª▓Óª¥ (Bangla) translation & tip"}`;
 
       const chatTranscript = updatedMsgs
         .map((m) => `${m.role === 'tutor' ? 'Tutor' : 'Student'}: ${m.jp}`)
@@ -741,7 +741,7 @@ STRICT ZERO-LEAKAGE RULES:
         ...updatedMsgs,
         {
           role: 'tutor',
-          jp: 'すみません、もういちど おねがいします。',
+          jp: 'ÒüÖÒü┐Òü¥ÒüøÒéôÒÇüÒééÒüåÒüäÒüíÒü® ÒüèÒü¡ÒüîÒüäÒüùÒü¥ÒüÖÒÇé',
           note: `Connection check: ${err?.message || 'Verify Wi-Fi'}`,
         },
       ]);
@@ -766,7 +766,7 @@ STRICT ZERO-LEAKAGE RULES:
               style={{ width: 40, height: 40, borderRadius: 10 }}
               resizeMode="contain"
             />
-            <Text style={styles.appBrandBadge}>JLPT N5 — N1 MASTER • LESSONS 1–5 READY</Text>
+            <Text style={styles.appBrandBadge}>JLPT N5 ÔÇö N1 MASTER ÔÇó LESSONS 1ÔÇô5 READY</Text>
           </View>
           <Text style={styles.roadmapTitle}>N5 Lesson Curriculum</Text>
           <Text style={styles.roadmapSub}>
@@ -790,7 +790,7 @@ STRICT ZERO-LEAKAGE RULES:
               >
                 <View style={[styles.lessonNumCircle, isUnlocked && styles.lessonNumUnlocked]}>
                   <Text style={[styles.lessonNumText, isUnlocked && { color: '#FFFFFF' }]}>
-                    {isUnlocked ? les.num : '🔒'}
+                    {isUnlocked ? les.num : '­ƒöÆ'}
                   </Text>
                 </View>
 
@@ -807,7 +807,7 @@ STRICT ZERO-LEAKAGE RULES:
                   </Text>
                 </View>
 
-                {isUnlocked && <Text style={styles.chevronArrow}>›</Text>}
+                {isUnlocked && <Text style={styles.chevronArrow}>ÔÇ║</Text>}
               </TouchableOpacity>
             );
           })}
@@ -834,7 +834,7 @@ STRICT ZERO-LEAKAGE RULES:
             setSelectedLesson(null);
           }}
         >
-          <Text style={styles.backPillText}>‹ Lessons</Text>
+          <Text style={styles.backPillText}>ÔÇ╣ Lessons</Text>
         </TouchableOpacity>
 
         <View style={{ alignItems: 'center', flex: 1 }}>
@@ -850,7 +850,7 @@ STRICT ZERO-LEAKAGE RULES:
       {isDraggingLens && (
         <View style={styles.dragInstructionBanner}>
           <Text style={styles.dragInstructionText}>
-            🎯 Drop অ Lens onto any highlighted Japanese box for বাংলা!
+            ­ƒÄ» Drop Óªà Lens onto any highlighted Japanese box for Óª¼Óª¥ÓªéÓª▓Óª¥!
           </Text>
         </View>
       )}
@@ -871,7 +871,7 @@ STRICT ZERO-LEAKAGE RULES:
                     kanaScript === script && styles.subToggleTextActive,
                   ]}
                 >
-                  {script === 'hiragana' ? 'あ Hiragana' : 'ア Katakana'}
+                  {script === 'hiragana' ? 'Òüé Hiragana' : 'Òéó Katakana'}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -902,7 +902,7 @@ STRICT ZERO-LEAKAGE RULES:
           showsVerticalScrollIndicator={false}
         >
           <Text style={styles.counter}>
-            Word {index + 1} of {vocabList.length} • Drag অ over Japanese for বাংলা
+            Word {index + 1} of {vocabList.length} ÔÇó Drag Óªà over Japanese for Óª¼Óª¥ÓªéÓª▓Óª¥
           </Text>
 
           <View style={styles.card}>
@@ -936,7 +936,7 @@ STRICT ZERO-LEAKAGE RULES:
               style={styles.audioBtn}
               onPress={() => speakJapanese(item.word)}
             >
-              <Text style={styles.audioBtnText}>🔊 Pronounce</Text>
+              <Text style={styles.audioBtnText}>­ƒöè Pronounce</Text>
             </TouchableOpacity>
 
             <View style={styles.divider} />
@@ -957,7 +957,7 @@ STRICT ZERO-LEAKAGE RULES:
               style={styles.sentenceAudioBtn}
               onPress={() => speakJapanese(item.example.jp)}
             >
-              <Text style={styles.sentenceAudioText}>🔊 Play Sentence</Text>
+              <Text style={styles.sentenceAudioText}>­ƒöè Play Sentence</Text>
             </TouchableOpacity>
           </View>
 
@@ -978,13 +978,13 @@ STRICT ZERO-LEAKAGE RULES:
                   setIndex((prev) => (prev - 1 + vocabList.length) % vocabList.length)
                 }
               >
-                <Text style={styles.navText}>← Previous</Text>
+                <Text style={styles.navText}>ÔåÉ Previous</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.navBtn, styles.primaryBtn]}
                 onPress={() => setIndex((prev) => (prev + 1) % vocabList.length)}
               >
-                <Text style={[styles.navText, styles.primaryText]}>Next →</Text>
+                <Text style={[styles.navText, styles.primaryText]}>Next ÔåÆ</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1011,7 +1011,7 @@ STRICT ZERO-LEAKAGE RULES:
                 </HoverableJP>
                 <Text style={styles.exampleEnSmall}>{g.exampleEn}</Text>
                 <TouchableOpacity onPress={() => speakJapanese(g.exampleJp)}>
-                  <Text style={styles.inlineAudio}>🔊 Play Example</Text>
+                  <Text style={styles.inlineAudio}>­ƒöè Play Example</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -1050,7 +1050,7 @@ STRICT ZERO-LEAKAGE RULES:
                 </View>
                 <Text style={styles.originText}>{k.visualOrigin}</Text>
                 <Text style={styles.readingText}>
-                  Kun: {k.kunyomi.join(', ')} • On: {k.onyomi.join(', ')}
+                  Kun: {k.kunyomi.join(', ')} ÔÇó On: {k.onyomi.join(', ')}
                 </Text>
                 <TouchableOpacity
                   style={styles.drawTriggerChip}
@@ -1059,7 +1059,7 @@ STRICT ZERO-LEAKAGE RULES:
                     setDrawingKanji(k);
                   }}
                 >
-                  <Text style={styles.drawTriggerText}>✍️ Draw Stroke Pad</Text>
+                  <Text style={styles.drawTriggerText}>Ô£ì´©Å Draw Stroke Pad</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -1084,7 +1084,7 @@ STRICT ZERO-LEAKAGE RULES:
                   practiceMode === 'quiz' && styles.subToggleTextActive,
                 ]}
               >
-                🔀 Shuffled Quiz
+                ­ƒöÇ Shuffled Quiz
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -1097,7 +1097,7 @@ STRICT ZERO-LEAKAGE RULES:
                   practiceMode === 'ai' && styles.subToggleTextActive,
                 ]}
               >
-                🎙️ AI Sensei
+                ­ƒÄÖ´©Å AI Sensei
               </Text>
             </TouchableOpacity>
           </View>
@@ -1111,7 +1111,7 @@ STRICT ZERO-LEAKAGE RULES:
                   </Text>
                   <Text style={styles.meaning}>
                     {score / shuffledQuiz.length >= 0.75
-                      ? '🎉 Awesome! Passed with 75%+'
+                      ? '­ƒÄë Awesome! Passed with 75%+'
                       : 'Keep practicing! Every retry deals fresh shuffled questions.'}
                   </Text>
 
@@ -1121,7 +1121,7 @@ STRICT ZERO-LEAKAGE RULES:
                       onPress={() => openLesson(selectedLesson + 1)}
                     >
                       <Text style={styles.primaryText}>
-                        🚀 Open Unlocked Lesson {selectedLesson + 1} →
+                        ­ƒÜÇ Open Unlocked Lesson {selectedLesson + 1} ÔåÆ
                       </Text>
                     </TouchableOpacity>
                   )}
@@ -1130,7 +1130,7 @@ STRICT ZERO-LEAKAGE RULES:
                     style={[styles.audioBtn, { marginTop: 14 }]}
                     onPress={() => generateNewQuizAttempt(selectedLesson)}
                   >
-                    <Text style={styles.audioBtnText}>🔀 New Shuffled Quiz</Text>
+                    <Text style={styles.audioBtnText}>­ƒöÇ New Shuffled Quiz</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
@@ -1142,7 +1142,7 @@ STRICT ZERO-LEAKAGE RULES:
                       </Text>
                       <TouchableOpacity onPress={() => generateNewQuizAttempt(selectedLesson)}>
                         <Text style={{ fontSize: 12, color: '#1A73E8', fontWeight: '700' }}>
-                          🔀 Reshuffle
+                          ­ƒöÇ Reshuffle
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -1179,7 +1179,7 @@ STRICT ZERO-LEAKAGE RULES:
                           style={[styles.primaryBtn, styles.nextQBtn]}
                           onPress={handleNextQuestion}
                         >
-                          <Text style={styles.primaryText}>Next Question →</Text>
+                          <Text style={styles.primaryText}>Next Question ÔåÆ</Text>
                         </TouchableOpacity>
                       </View>
                     )}
@@ -1208,7 +1208,7 @@ STRICT ZERO-LEAKAGE RULES:
                       {m.note && <Text style={styles.tutorNoteText}>{m.note}</Text>}
                       {m.role === 'tutor' && (
                         <TouchableOpacity onPress={() => speakJapanese(m.jp)}>
-                          <Text style={styles.inlineAudio}>🔊 Replay Voice</Text>
+                          <Text style={styles.inlineAudio}>­ƒöè Replay Voice</Text>
                         </TouchableOpacity>
                       )}
                     </View>
@@ -1222,7 +1222,7 @@ STRICT ZERO-LEAKAGE RULES:
               <View style={styles.chatInputRow}>
                 <TextInput
                   style={styles.chatInput}
-                  placeholder="Speak (🎤) or type in Japanese..."
+                  placeholder="Speak (­ƒÄñ) or type in Japanese..."
                   value={userInput}
                   onChangeText={setUserInput}
                   onSubmitEditing={sendToAITutor}
@@ -1243,7 +1243,7 @@ STRICT ZERO-LEAKAGE RULES:
         onSpeak={speakJapanese}
       />
 
-      {/* Draggable Floating Bangla Lens ("অ") */}
+      {/* Draggable Floating Bangla Lens ("Óªà") */}
       <Animated.View
         {...lensPanResponder.panHandlers}
         style={[
@@ -1252,8 +1252,8 @@ STRICT ZERO-LEAKAGE RULES:
           { transform: lensPan.getTranslateTransform() },
         ]}
       >
-        <Text style={styles.banglaLensSymbol}>অ</Text>
-        <Text style={styles.banglaLensMiniLabel}>বাংলা</Text>
+        <Text style={styles.banglaLensSymbol}>Óªà</Text>
+        <Text style={styles.banglaLensMiniLabel}>Óª¼Óª¥ÓªéÓª▓Óª¥</Text>
       </Animated.View>
 
       {/* Bangla Translation Popup Modal */}
@@ -1266,9 +1266,9 @@ STRICT ZERO-LEAKAGE RULES:
         <View style={styles.modalBackdrop}>
           <View style={styles.banglaGlassCard}>
             <View style={styles.banglaCardHeader}>
-              <Text style={styles.banglaBadge}>অ • JAPANESE → বাংলা LENS</Text>
+              <Text style={styles.banglaBadge}>Óªà ÔÇó JAPANESE ÔåÆ Óª¼Óª¥ÓªéÓª▓Óª¥ LENS</Text>
               <TouchableOpacity onPress={() => setBnModalOpen(false)}>
-                <Text style={styles.closeBtnText}>✕</Text>
+                <Text style={styles.closeBtnText}>Ô£ò</Text>
               </TouchableOpacity>
             </View>
 
@@ -1278,7 +1278,7 @@ STRICT ZERO-LEAKAGE RULES:
                 style={styles.miniSpeakerBtn}
                 onPress={() => speakJapanese(bnTargetJp)}
               >
-                <Text style={{ fontSize: 16 }}>🔊</Text>
+                <Text style={{ fontSize: 16 }}>­ƒöè</Text>
               </TouchableOpacity>
             </View>
 
@@ -1294,13 +1294,13 @@ STRICT ZERO-LEAKAGE RULES:
 
             {bnWordChips.length > 0 && (
               <View style={styles.wordChipSection}>
-                <Text style={styles.chipSectionLabel}>WORD BREAKDOWN (শব্দার্থ):</Text>
+                <Text style={styles.chipSectionLabel}>WORD BREAKDOWN (ÓªÂÓª¼ÓºìÓªªÓª¥Óª░ÓºìÓªÑ):</Text>
                 <View style={styles.chipWrap}>
                   {bnWordChips.map((c) => (
                     <TouchableOpacity
                       key={c.word}
                       style={styles.wordChip}
-                      onPress={() => speakJapanese(c.word.replace('～', ''))}
+                      onPress={() => speakJapanese(c.word.replace('´¢×', ''))}
                     >
                       <Text style={styles.wordChipJp}>{c.word}</Text>
                       <Text style={styles.wordChipBn}>{c.bn}</Text>
@@ -1313,7 +1313,7 @@ STRICT ZERO-LEAKAGE RULES:
             <View style={styles.customLookupRow}>
               <TextInput
                 style={styles.customLookupInput}
-                placeholder="Type/paste any Japanese word for বাংলা..."
+                placeholder="Type/paste any Japanese word for Óª¼Óª¥ÓªéÓª▓Óª¥..."
                 value={customLookupInput}
                 onChangeText={setCustomLookupInput}
                 onSubmitEditing={() => {
@@ -1333,7 +1333,7 @@ STRICT ZERO-LEAKAGE RULES:
                 }}
               >
                 <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>
-                  অনুবাদ
+                  ÓªàÓª¿ÓºüÓª¼Óª¥Óªª
                 </Text>
               </TouchableOpacity>
             </View>

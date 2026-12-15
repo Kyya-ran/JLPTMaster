@@ -12,9 +12,7 @@ import {
   View,
 } from 'react-native';
 
-import RestoredCurriculumApp, {
-  setCurriculumPalette,
-} from '../components/RestoredCurriculumApp';
+import RestoredCurriculumApp from '../components/RestoredCurriculumApp';
 import { getAppPalette, JLPTLevel, ThemeMode } from '../constants/appPalette';
 
 type ShellView = 'home' | 'study' | 'settings';
@@ -103,12 +101,7 @@ export default function CombinedJLPTMasterRoot() {
     } catch {}
   };
 
-  const palette = useMemo(() => {
-    const p = getAppPalette(prefs.theme);
-    setCurriculumPalette(p);
-    return p;
-  }, [prefs.theme]);
-
+  const palette = useMemo(() => getAppPalette(prefs.theme), [prefs.theme]);
   const activeLevelObj = LEVELS.find((l) => l.id === prefs.level) ?? LEVELS[0];
 
   const handleCheckOta = async () => {
@@ -164,7 +157,6 @@ export default function CombinedJLPTMasterRoot() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.bg }]}>
       <View style={[styles.container, { backgroundColor: palette.bg }]}>
-        {/* Unified Top Header Across Home, Lessons & Settings */}
         <View style={[styles.topBar, { backgroundColor: palette.bg }]}>
           <View style={[styles.pillBadge, { backgroundColor: palette.badgeBg }]}>
             <Text style={[styles.pillBadgeText, { color: palette.badgeText }]}>
@@ -193,10 +185,9 @@ export default function CombinedJLPTMasterRoot() {
           </Pressable>
         </View>
 
-        {/* Main Body: Either Study Suite (themed!) or Home / Settings */}
         {view === 'study' ? (
           <View style={[styles.studyBodyWrap, { backgroundColor: palette.bg }]}>
-            <RestoredCurriculumApp key={`${prefs.theme}-${prefs.level}`} />
+            <RestoredCurriculumApp />
           </View>
         ) : (
           <ScrollView
@@ -212,7 +203,6 @@ export default function CombinedJLPTMasterRoot() {
                   Pronunciation, Translate, Quiz & AI suite.
                 </Text>
 
-                {/* Level Picker Card */}
                 <View
                   style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
                 >
@@ -262,17 +252,15 @@ export default function CombinedJLPTMasterRoot() {
                   </View>
                 </View>
 
-                {/* Launch Full Curriculum Engine Card */}
                 <View
                   style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
                 >
                   <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                    Full Study Suite (Unified Theme)
+                    Full Study Suite
                   </Text>
                   <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
                     Opens your complete Lessons, Kana tables, Audio Pronunciation, Floating
-                    Translate Button, Kanji, Grammar, Shuffled Quizzes, and AI Sensei styled in your
-                    active theme.
+                    Translate Button, Kanji, Grammar, Shuffled Quizzes, and AI Sensei.
                   </Text>
 
                   <Pressable
@@ -285,7 +273,6 @@ export default function CombinedJLPTMasterRoot() {
                   </Pressable>
                 </View>
 
-                {/* Quick Theme Switcher right on Home */}
                 <View
                   style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
                 >
@@ -331,10 +318,9 @@ export default function CombinedJLPTMasterRoot() {
                   Appearance & OTA Settings
                 </Text>
                 <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                  Personalize your JLPTMaster theme across Home and Lessons, and manage OTA updates.
+                  Personalize your JLPTMaster theme and manage Over-the-Air updates.
                 </Text>
 
-                {/* Appearance Theme */}
                 <View
                   style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
                 >
@@ -397,7 +383,6 @@ export default function CombinedJLPTMasterRoot() {
                   </View>
                 </View>
 
-                {/* Single Unified OTA Panel */}
                 <View
                   style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
                 >
@@ -441,7 +426,6 @@ export default function CombinedJLPTMasterRoot() {
           </ScrollView>
         )}
 
-        {/* Persistent Floating Glass Deck Across ALL Pages (Home, Lessons & Settings) */}
         <View
           style={[
             styles.floatingGlassDeck,
