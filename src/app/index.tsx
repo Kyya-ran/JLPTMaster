@@ -12,25 +12,24 @@ import {
   View,
 } from 'react-native';
 
-import RestoredCurriculumApp from '../components/RestoredCurriculumApp';
+import RestoredCurriculumApp, {
+  setCurriculumPalette,
+} from '../components/RestoredCurriculumApp';
+import { getAppPalette, JLPTLevel, ThemeMode } from '../constants/appPalette';
 
-export type JLPTLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
-export type ThemeMode = 'paper' | 'indigo' | 'dark';
 type ShellView = 'home' | 'study' | 'settings';
 
 interface HubPrefs {
   level: JLPTLevel;
   theme: ThemeMode;
-  applyThemeTintToLessons: boolean;
   defaultStartOnHome: boolean;
 }
 
-const HUB_PREFS_KEY = '@jlptmaster/hub_prefs_v1';
+const HUB_PREFS_KEY = '@jlptmaster/hub_prefs_v2';
 
 const DEFAULT_PREFS: HubPrefs = {
   level: 'N5',
   theme: 'dark',
-  applyThemeTintToLessons: false,
   defaultStartOnHome: true,
 };
 
@@ -62,61 +61,6 @@ const LEVELS: { id: JLPTLevel; desc: string; status: string }[] = [
   },
 ];
 
-function getPalette(theme: ThemeMode) {
-  if (theme === 'dark') {
-    return {
-      bg: '#08111E',
-      card: '#101D30',
-      cardMuted: '#162740',
-      text: '#F8FAFC',
-      subtext: '#94A3B8',
-      border: 'rgba(148, 163, 184, 0.22)',
-      accent: '#38BDF8',
-      accentText: '#062438',
-      badgeBg: 'rgba(20, 184, 166, 0.2)',
-      badgeText: '#5EEAD4',
-      glassBg: 'rgba(15, 26, 44, 0.86)',
-      glassPill: 'rgba(56, 189, 248, 0.2)',
-      glassBorder: 'rgba(186, 230, 253, 0.3)',
-      tintOverlay: 'rgba(8, 17, 30, 0.14)',
-    };
-  }
-  if (theme === 'indigo') {
-    return {
-      bg: '#EEF2FF',
-      card: '#FFFFFF',
-      cardMuted: '#E0E7FF',
-      text: '#1E1B4B',
-      subtext: '#4338CA',
-      border: 'rgba(79, 70, 229, 0.2)',
-      accent: '#4F46E5',
-      accentText: '#FFFFFF',
-      badgeBg: 'rgba(79, 70, 229, 0.14)',
-      badgeText: '#3730A3',
-      glassBg: 'rgba(255, 255, 255, 0.88)',
-      glassPill: 'rgba(79, 70, 229, 0.15)',
-      glassBorder: 'rgba(199, 210, 254, 0.9)',
-      tintOverlay: 'rgba(79, 70, 229, 0.06)',
-    };
-  }
-  return {
-    bg: '#F8FAFC',
-    card: '#FFFFFF',
-    cardMuted: '#F1F5F9',
-    text: '#0F172A',
-    subtext: '#64748B',
-    border: 'rgba(15, 23, 42, 0.12)',
-    accent: '#2563EB',
-    accentText: '#FFFFFF',
-    badgeBg: 'rgba(22, 163, 74, 0.14)',
-    badgeText: '#166534',
-    glassBg: 'rgba(255, 255, 255, 0.9)',
-    glassPill: 'rgba(37, 99, 235, 0.14)',
-    glassBorder: 'rgba(226, 232, 240, 0.95)',
-    tintOverlay: 'rgba(248, 250, 252, 0.04)',
-  };
-}
-
 export default function CombinedJLPTMasterRoot() {
   const [view, setView] = useState<ShellView>('home');
   const [prefs, setPrefs] = useState<HubPrefs>(DEFAULT_PREFS);
@@ -139,10 +83,6 @@ export default function CombinedJLPTMasterRoot() {
             parsed.theme === 'paper' || parsed.theme === 'indigo' || parsed.theme === 'dark'
               ? parsed.theme
               : DEFAULT_PREFS.theme,
-          applyThemeTintToLessons:
-            typeof parsed.applyThemeTintToLessons === 'boolean'
-              ? parsed.applyThemeTintToLessons
-              : DEFAULT_PREFS.applyThemeTintToLessons,
           defaultStartOnHome:
             typeof parsed.defaultStartOnHome === 'boolean'
               ? parsed.defaultStartOnHome
@@ -163,7 +103,12 @@ export default function CombinedJLPTMasterRoot() {
     } catch {}
   };
 
-  const palette = useMemo(() => getPalette(prefs.theme), [prefs.theme]);
+  const palette = useMemo(() => {
+    const p = getAppPalette(prefs.theme);
+    setCurriculumPalette(p);
+    return p;
+  }, [prefs.theme]);
+
   const activeLevelObj = LEVELS.find((l) => l.id === prefs.level) ?? LEVELS[0];
 
   const handleCheckOta = async () => {
@@ -216,45 +161,11 @@ export default function CombinedJLPTMasterRoot() {
     );
   };
 
-  // FULL ORIGINAL CURRICULUM VIEW (100% UNTOUCHED KANA, VOCAB, AUDIO, TRANSLATE, AI, QUIZ)
-  if (view === 'study') {
-    return (
-      <View style={{ flex: 1 }}>
-        <RestoredCurriculumApp />
-
-        {prefs.applyThemeTintToLessons && (
-          <View
-            pointerEvents="none"
-            style={[StyleSheet.absoluteFillObject, { backgroundColor: palette.tintOverlay }]}
-          />
-        )}
-
-        {/* Small non-intrusive pill at top-left/center to jump back to Home Hub or Settings */}
-        <View pointerEvents="box-none" style={styles.studyReturnWrap}>
-          <Pressable
-            onPress={() => setView('home')}
-            style={[
-              styles.studyReturnPill,
-              {
-                backgroundColor: palette.glassBg,
-                borderColor: palette.glassBorder,
-              },
-            ]}
-          >
-            <Text style={[styles.studyReturnText, { color: palette.accent }]}>
-              ⌂ Home · {prefs.level}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.bg }]}>
-      <View style={styles.container}>
-        {/* Top Header */}
-        <View style={styles.topBar}>
+      <View style={[styles.container, { backgroundColor: palette.bg }]}>
+        {/* Unified Top Header Across Home, Lessons & Settings */}
+        <View style={[styles.topBar, { backgroundColor: palette.bg }]}>
           <View style={[styles.pillBadge, { backgroundColor: palette.badgeBg }]}>
             <Text style={[styles.pillBadgeText, { color: palette.badgeText }]}>
               JLPT {prefs.level} · {prefs.theme.toUpperCase()} THEME
@@ -282,266 +193,255 @@ export default function CombinedJLPTMasterRoot() {
           </Pressable>
         </View>
 
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {view === 'home' ? (
-            <>
-              <Text style={[styles.pageTitle, { color: palette.text }]}>JLPTMaster Home</Text>
-              <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                Select your JLPT track, customize themes, and launch your full Kana, Vocab,
-                Pronunciation, Translate, Quiz & AI suite.
-              </Text>
-
-              {/* Level Picker Card */}
-              <View
-                style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
-              >
-                <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                  Choose JLPT Level
+        {/* Main Body: Either Study Suite (themed!) or Home / Settings */}
+        {view === 'study' ? (
+          <View style={[styles.studyBodyWrap, { backgroundColor: palette.bg }]}>
+            <RestoredCurriculumApp key={`${prefs.theme}-${prefs.level}`} />
+          </View>
+        ) : (
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {view === 'home' ? (
+              <>
+                <Text style={[styles.pageTitle, { color: palette.text }]}>JLPTMaster Home</Text>
+                <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
+                  Select your JLPT track, customize themes, and launch your full Kana, Vocab,
+                  Pronunciation, Translate, Quiz & AI suite.
                 </Text>
-                <View style={styles.levelRow}>
-                  {LEVELS.map((item) => {
-                    const selected = prefs.level === item.id;
-                    return (
-                      <Pressable
-                        key={item.id}
-                        onPress={() => savePrefs({ ...prefs, level: item.id })}
-                        style={[
-                          styles.levelChip,
-                          {
-                            backgroundColor: selected ? palette.accent : palette.cardMuted,
-                            borderColor: selected ? palette.accent : palette.border,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.levelChipText,
-                            { color: selected ? palette.accentText : palette.text },
-                          ]}
-                        >
-                          {item.id}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
 
+                {/* Level Picker Card */}
                 <View
-                  style={[
-                    styles.levelSummaryBox,
-                    { backgroundColor: palette.cardMuted, borderColor: palette.border },
-                  ]}
+                  style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
                 >
-                  <Text style={[styles.levelSummaryStatus, { color: palette.accent }]}>
-                    {prefs.level} · {activeLevelObj.status}
+                  <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                    Choose JLPT Level
                   </Text>
-                  <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                    {activeLevelObj.desc}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Launch Full Curriculum Engine Card */}
-              <View
-                style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
-              >
-                <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                  Full Study Suite (All Features Restored)
-                </Text>
-                <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                  Includes your full Lessons, Kana tables, Audio Pronunciation, Floating Translate
-                  Button, Kanji, Grammar, Shuffled Quizzes, and AI Sensei.
-                </Text>
-
-                <Pressable
-                  onPress={() => setView('study')}
-                  style={[styles.primaryBtn, { backgroundColor: palette.accent }]}
-                >
-                  <Text style={[styles.primaryBtnText, { color: palette.accentText }]}>
-                    Enter {prefs.level} Full Study Suite →
-                  </Text>
-                </Pressable>
-              </View>
-
-              {/* Quick Theme Switcher right on Home */}
-              <View
-                style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
-              >
-                <Text style={[styles.sectionTitle, { color: palette.text }]}>Quick Appearance</Text>
-                <View style={styles.themeRow}>
-                  {(
-                    [
-                      { id: 'paper', label: 'Warm Paper' },
-                      { id: 'indigo', label: 'Indigo Mist' },
-                      { id: 'dark', label: 'Slate Night' },
-                    ] as { id: ThemeMode; label: string }[]
-                  ).map((t) => {
-                    const active = prefs.theme === t.id;
-                    return (
-                      <Pressable
-                        key={t.id}
-                        onPress={() => savePrefs({ ...prefs, theme: t.id })}
-                        style={[
-                          styles.themeChip,
-                          {
-                            backgroundColor: active ? palette.accent : palette.cardMuted,
-                            borderColor: active ? palette.accent : palette.border,
-                          },
-                        ]}
-                      >
-                        <Text
+                  <View style={styles.levelRow}>
+                    {LEVELS.map((item) => {
+                      const selected = prefs.level === item.id;
+                      return (
+                        <Pressable
+                          key={item.id}
+                          onPress={() => savePrefs({ ...prefs, level: item.id })}
                           style={[
-                            styles.themeChipText,
-                            { color: active ? palette.accentText : palette.text },
+                            styles.levelChip,
+                            {
+                              backgroundColor: selected ? palette.accent : palette.cardMuted,
+                              borderColor: selected ? palette.accent : palette.border,
+                            },
                           ]}
                         >
-                          {t.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            </>
-          ) : (
-            <>
-              <Text style={[styles.pageTitle, { color: palette.text }]}>
-                Appearance & OTA Settings
-              </Text>
-              <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                Personalize your JLPTMaster theme, launch behavior, and Over-the-Air updates.
-              </Text>
-
-              {/* Appearance Theme */}
-              <View
-                style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
-              >
-                <Text style={[styles.sectionTitle, { color: palette.text }]}>Appearance Theme</Text>
-                <View style={styles.themeRow}>
-                  {(
-                    [
-                      { id: 'paper', label: 'Warm Paper' },
-                      { id: 'indigo', label: 'Indigo Mist' },
-                      { id: 'dark', label: 'Slate Night' },
-                    ] as { id: ThemeMode; label: string }[]
-                  ).map((t) => {
-                    const active = prefs.theme === t.id;
-                    return (
-                      <Pressable
-                        key={t.id}
-                        onPress={() => savePrefs({ ...prefs, theme: t.id })}
-                        style={[
-                          styles.themeChip,
-                          {
-                            backgroundColor: active ? palette.accent : palette.cardMuted,
-                            borderColor: active ? palette.accent : palette.border,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.themeChipText,
-                            { color: active ? palette.accentText : palette.text },
-                          ]}
-                        >
-                          {t.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <View
-                  style={[
-                    styles.switchRow,
-                    styles.switchRowDivider,
-                    { borderTopColor: palette.border },
-                  ]}
-                >
-                  <View style={styles.switchLabelWrap}>
-                    <Text style={[styles.switchTitle, { color: palette.text }]}>
-                      Subtle Theme Tint in Lessons
-                    </Text>
-                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                      Gently tint the study suite with your selected Home palette
-                    </Text>
+                          <Text
+                            style={[
+                              styles.levelChipText,
+                              { color: selected ? palette.accentText : palette.text },
+                            ]}
+                          >
+                            {item.id}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
                   </View>
-                  <Switch
-                    value={prefs.applyThemeTintToLessons}
-                    onValueChange={(val) =>
-                      savePrefs({ ...prefs, applyThemeTintToLessons: val })
-                    }
-                  />
-                </View>
 
-                <View
-                  style={[
-                    styles.switchRow,
-                    styles.switchRowDivider,
-                    { borderTopColor: palette.border },
-                  ]}
-                >
-                  <View style={styles.switchLabelWrap}>
-                    <Text style={[styles.switchTitle, { color: palette.text }]}>
-                      Start App on Home Hub
-                    </Text>
-                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                      Turn off to jump straight into lessons on app launch
-                    </Text>
-                  </View>
-                  <Switch
-                    value={prefs.defaultStartOnHome}
-                    onValueChange={(val) => savePrefs({ ...prefs, defaultStartOnHome: val })}
-                  />
-                </View>
-              </View>
-
-              {/* OTA Panel */}
-              <View
-                style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
-              >
-                <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                  Over-the-Air (OTA) Updates
-                </Text>
-                <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                  Enabled: {String(Updates.isEnabled)} · Runtime:{' '}
-                  {Updates.runtimeVersion ?? '1.0.0'}
-                </Text>
-                <Text style={[styles.statusFootnote, { color: palette.subtext }]}>{otaStatus}</Text>
-
-                <View style={styles.actionRow}>
-                  <Pressable
-                    onPress={handleCheckOta}
-                    disabled={checkingOta}
-                    style={[styles.primaryBtn, { backgroundColor: palette.accent }]}
-                  >
-                    <Text style={[styles.primaryBtnText, { color: palette.accentText }]}>
-                      {checkingOta ? 'Checking...' : 'Check & Apply OTA Update'}
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={handleShowBuildInfo}
+                  <View
                     style={[
-                      styles.secondaryBtn,
+                      styles.levelSummaryBox,
                       { backgroundColor: palette.cardMuted, borderColor: palette.border },
                     ]}
                   >
-                    <Text style={[styles.secondaryBtnText, { color: palette.text }]}>
-                      Build Info
+                    <Text style={[styles.levelSummaryStatus, { color: palette.accent }]}>
+                      {prefs.level} · {activeLevelObj.status}
+                    </Text>
+                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                      {activeLevelObj.desc}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Launch Full Curriculum Engine Card */}
+                <View
+                  style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
+                >
+                  <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                    Full Study Suite (Unified Theme)
+                  </Text>
+                  <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                    Opens your complete Lessons, Kana tables, Audio Pronunciation, Floating
+                    Translate Button, Kanji, Grammar, Shuffled Quizzes, and AI Sensei styled in your
+                    active theme.
+                  </Text>
+
+                  <Pressable
+                    onPress={() => setView('study')}
+                    style={[styles.primaryBtn, { backgroundColor: palette.accent }]}
+                  >
+                    <Text style={[styles.primaryBtnText, { color: palette.accentText }]}>
+                      Enter {prefs.level} Lessons →
                     </Text>
                   </Pressable>
                 </View>
-              </View>
-            </>
-          )}
-        </ScrollView>
 
-        {/* Floating Liquid / Tinted Glass Bottom Deck on Home & Settings */}
+                {/* Quick Theme Switcher right on Home */}
+                <View
+                  style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
+                >
+                  <Text style={[styles.sectionTitle, { color: palette.text }]}>Quick Appearance</Text>
+                  <View style={styles.themeRow}>
+                    {(
+                      [
+                        { id: 'paper', label: 'Warm Paper' },
+                        { id: 'indigo', label: 'Indigo Mist' },
+                        { id: 'dark', label: 'Slate Night' },
+                      ] as { id: ThemeMode; label: string }[]
+                    ).map((t) => {
+                      const active = prefs.theme === t.id;
+                      return (
+                        <Pressable
+                          key={t.id}
+                          onPress={() => savePrefs({ ...prefs, theme: t.id })}
+                          style={[
+                            styles.themeChip,
+                            {
+                              backgroundColor: active ? palette.accent : palette.cardMuted,
+                              borderColor: active ? palette.accent : palette.border,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.themeChipText,
+                              { color: active ? palette.accentText : palette.text },
+                            ]}
+                          >
+                            {t.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={[styles.pageTitle, { color: palette.text }]}>
+                  Appearance & OTA Settings
+                </Text>
+                <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
+                  Personalize your JLPTMaster theme across Home and Lessons, and manage OTA updates.
+                </Text>
+
+                {/* Appearance Theme */}
+                <View
+                  style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
+                >
+                  <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                    Appearance Theme
+                  </Text>
+                  <View style={styles.themeRow}>
+                    {(
+                      [
+                        { id: 'paper', label: 'Warm Paper' },
+                        { id: 'indigo', label: 'Indigo Mist' },
+                        { id: 'dark', label: 'Slate Night' },
+                      ] as { id: ThemeMode; label: string }[]
+                    ).map((t) => {
+                      const active = prefs.theme === t.id;
+                      return (
+                        <Pressable
+                          key={t.id}
+                          onPress={() => savePrefs({ ...prefs, theme: t.id })}
+                          style={[
+                            styles.themeChip,
+                            {
+                              backgroundColor: active ? palette.accent : palette.cardMuted,
+                              borderColor: active ? palette.accent : palette.border,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.themeChipText,
+                              { color: active ? palette.accentText : palette.text },
+                            ]}
+                          >
+                            {t.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  <View
+                    style={[
+                      styles.switchRow,
+                      styles.switchRowDivider,
+                      { borderTopColor: palette.border },
+                    ]}
+                  >
+                    <View style={styles.switchLabelWrap}>
+                      <Text style={[styles.switchTitle, { color: palette.text }]}>
+                        Start App on Home Hub
+                      </Text>
+                      <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                        Turn off to jump straight into lessons on app launch
+                      </Text>
+                    </View>
+                    <Switch
+                      value={prefs.defaultStartOnHome}
+                      onValueChange={(val) => savePrefs({ ...prefs, defaultStartOnHome: val })}
+                    />
+                  </View>
+                </View>
+
+                {/* Single Unified OTA Panel */}
+                <View
+                  style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
+                >
+                  <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                    Over-the-Air (OTA) Updates
+                  </Text>
+                  <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                    Enabled: {String(Updates.isEnabled)} · Runtime:{' '}
+                    {Updates.runtimeVersion ?? '1.0.0'}
+                  </Text>
+                  <Text style={[styles.statusFootnote, { color: palette.subtext }]}>
+                    {otaStatus}
+                  </Text>
+
+                  <View style={styles.actionRow}>
+                    <Pressable
+                      onPress={handleCheckOta}
+                      disabled={checkingOta}
+                      style={[styles.primaryBtn, { backgroundColor: palette.accent }]}
+                    >
+                      <Text style={[styles.primaryBtnText, { color: palette.accentText }]}>
+                        {checkingOta ? 'Checking...' : 'Check & Apply OTA Update'}
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={handleShowBuildInfo}
+                      style={[
+                        styles.secondaryBtn,
+                        { backgroundColor: palette.cardMuted, borderColor: palette.border },
+                      ]}
+                    >
+                      <Text style={[styles.secondaryBtnText, { color: palette.text }]}>
+                        Build Info
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </>
+            )}
+          </ScrollView>
+        )}
+
+        {/* Persistent Floating Glass Deck Across ALL Pages (Home, Lessons & Settings) */}
         <View
           style={[
             styles.floatingGlassDeck,
@@ -554,7 +454,7 @@ export default function CombinedJLPTMasterRoot() {
           {(
             [
               { key: 'home', label: 'Home Hub' },
-              { key: 'study', label: `${prefs.level} Study Suite` },
+              { key: 'study', label: `${prefs.level} Lessons` },
               { key: 'settings', label: 'Settings & OTA' },
             ] as { key: ShellView; label: string }[]
           ).map((tab) => {
@@ -621,6 +521,10 @@ const styles = StyleSheet.create({
   headerButtonText: {
     fontSize: 12,
     fontWeight: '700',
+  },
+  studyBodyWrap: {
+    flex: 1,
+    paddingBottom: 82,
   },
   scrollView: { flex: 1 },
   scrollContent: {
@@ -767,22 +671,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   navLabelActive: {
-    fontWeight: '800',
-  },
-  studyReturnWrap: {
-    position: 'absolute',
-    top: 52,
-    right: 78,
-    zIndex: 9998,
-  },
-  studyReturnPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  studyReturnText: {
-    fontSize: 11,
     fontWeight: '800',
   },
 });
