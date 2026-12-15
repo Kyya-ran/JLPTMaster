@@ -25,7 +25,7 @@ export function OtaFloatingBadge() {
         return;
       }
       await Updates.fetchUpdateAsync();
-      Alert.alert('Update Downloaded', 'Restarting app with latest update...');
+      Alert.alert('Update Downloaded', 'Restarting JLPTMaster with latest update...');
       await Updates.reloadAsync();
     } catch (e) {
       Alert.alert('OTA Error', e instanceof Error ? e.message : String(e));
