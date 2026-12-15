@@ -1,11 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Updates from 'expo-updates';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Pressable,
-  SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Switch,
   Text,
@@ -13,6 +16,7 @@ import {
 } from 'react-native';
 
 import RestoredCurriculumApp from '../components/RestoredCurriculumApp';
+import { APP_META } from '../constants/appMeta';
 import { getAppPalette, JLPTLevel, ThemeMode } from '../constants/appPalette';
 
 type ShellView = 'home' | 'study' | 'settings';
@@ -24,6 +28,7 @@ interface HubPrefs {
 }
 
 const HUB_PREFS_KEY = '@jlptmaster/hub_prefs_v2';
+const IDLE_HIDE_MS = 5000;
 
 const DEFAULT_PREFS: HubPrefs = {
   level: 'N5',
@@ -62,10 +67,53 @@ const LEVELS: { id: JLPTLevel; desc: string; status: string }[] = [
 export default function CombinedJLPTMasterRoot() {
   const [view, setView] = useState<ShellView>('home');
   const [prefs, setPrefs] = useState<HubPrefs>(DEFAULT_PREFS);
+  const [readingOnly, setReadingOnly] = useState<boolean>(false);
   const [checkingOta, setCheckingOta] = useState(false);
   const [otaStatus, setOtaStatus] = useState<string>(
-    `Runtime: ${Updates.runtimeVersion ?? '1.0.0'} · Channel: ${Updates.channel ?? 'production'}`
+    `${APP_META.japaneseName} ${APP_META.versionLabel} · Runtime: ${
+      Updates.runtimeVersion ?? '1.0.0'
+    } · Channel: ${Updates.channel ?? 'production'}`
   );
+
+  const lastScrollY = useRef(0);
+  const isShrunkRef = useRef(false);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chromeSpring = useRef(new Animated.Value(1)).current; // 1 = expanded, 0 = shrunk
+
+  const setChromeExpanded = useCallback(
+    (expanded: boolean) => {
+      const nextShrunk = !expanded;
+      if (isShrunkRef.current === nextShrunk) return;
+      isShrunkRef.current = nextShrunk;
+      Animated.spring(chromeSpring, {
+        toValue: expanded ? 1 : 0,
+        damping: 20,
+        stiffness: 150,
+        mass: 0.9,
+        useNativeDriver: false,
+      }).start();
+    },
+    [chromeSpring]
+  );
+
+  const wakeChrome = useCallback(() => {
+    setReadingOnly(false);
+    setChromeExpanded(true);
+    if (idleTimer.current) {
+      clearTimeout(idleTimer.current);
+    }
+    idleTimer.current = setTimeout(() => {
+      setChromeExpanded(false);
+      setReadingOnly(true);
+    }, IDLE_HIDE_MS);
+  }, [setChromeExpanded]);
+
+  useEffect(() => {
+    wakeChrome();
+    return () => {
+      if (idleTimer.current) clearTimeout(idleTimer.current);
+    };
+  }, [wakeChrome, view]);
 
   useEffect(() => {
     AsyncStorage.getItem(HUB_PREFS_KEY)
@@ -104,7 +152,26 @@ export default function CombinedJLPTMasterRoot() {
   const palette = useMemo(() => getAppPalette(prefs.theme), [prefs.theme]);
   const activeLevelObj = LEVELS.find((l) => l.id === prefs.level) ?? LEVELS[0];
 
+  const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    const diff = y - lastScrollY.current;
+    lastScrollY.current = y;
+
+    if (y > 28 && diff > 3) {
+      setChromeExpanded(false);
+    } else if (diff < -5 || y <= 10) {
+      setChromeExpanded(true);
+    }
+
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => {
+      setChromeExpanded(false);
+      setReadingOnly(true);
+    }, IDLE_HIDE_MS);
+  };
+
   const handleCheckOta = async () => {
+    wakeChrome();
     if (__DEV__) {
       const msg = 'Dev mode (__DEV__) active. OTA checks run in built .ipa installs.';
       setOtaStatus(msg);
@@ -122,16 +189,16 @@ export default function CombinedJLPTMasterRoot() {
       setOtaStatus('Checking Expo production channel...');
       const check = await Updates.checkForUpdateAsync();
       if (!check.isAvailable) {
-        const msg = `Up to date (runtime: ${Updates.runtimeVersion ?? '1.0.0'}, channel: ${
-          Updates.channel ?? 'production'
-        })`;
+        const msg = `Up to date (${APP_META.japaneseName} ${APP_META.versionLabel} · runtime: ${
+          Updates.runtimeVersion ?? '1.0.0'
+        }, channel: ${Updates.channel ?? 'production'})`;
         setOtaStatus(msg);
         Alert.alert('Already Up to Date', msg);
         return;
       }
       setOtaStatus('Downloading update...');
       await Updates.fetchUpdateAsync();
-      Alert.alert('Update Downloaded', 'Restarting JLPTMaster to apply update...');
+      Alert.alert('Update Downloaded', 'Restarting to apply update...');
       await Updates.reloadAsync();
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -143,9 +210,12 @@ export default function CombinedJLPTMasterRoot() {
   };
 
   const handleShowBuildInfo = () => {
+    wakeChrome();
     Alert.alert(
       'Build & OTA Diagnostics',
       [
+        `appName: ${APP_META.japaneseName} (${APP_META.englishName})`,
+        `appVersion: ${APP_META.versionLabel}`,
         `isEnabled: ${String(Updates.isEnabled)}`,
         `runtimeVersion: ${Updates.runtimeVersion ?? '1.0.0'}`,
         `channel: ${Updates.channel ?? 'production'}`,
@@ -154,282 +224,375 @@ export default function CombinedJLPTMasterRoot() {
     );
   };
 
+  const topBarHeight = chromeSpring.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 102],
+  });
+
+  const topBarOpacity = chromeSpring.interpolate({
+    inputRange: [0, 0.4, 1],
+    outputRange: [0, 0.15, 1],
+  });
+
+  const deckScale = chromeSpring.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.82, 1],
+  });
+
+  const deckBottom = chromeSpring.interpolate({
+    inputRange: [0, 1],
+    outputRange: [26, 38],
+  });
+
+  const deckOpacity = chromeSpring.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.76, 0.96],
+  });
+
+  const hideAllOverlay = view === 'study' && readingOnly;
+
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.bg }]}>
-      <View style={[styles.container, { backgroundColor: palette.bg }]}>
-        <View style={[styles.topBar, { backgroundColor: palette.bg }]}>
-          <View style={[styles.pillBadge, { backgroundColor: palette.badgeBg }]}>
-            <Text style={[styles.pillBadgeText, { color: palette.badgeText }]}>
-              JLPT {prefs.level} · {prefs.theme.toUpperCase()} THEME
-            </Text>
-          </View>
+    <View
+      onTouchStart={wakeChrome}
+      style={[styles.fullScreenRoot, { backgroundColor: palette.bg }]}
+    >
+      <StatusBar
+        translucent
+        backgroundColor="transparent"
+        barStyle={prefs.theme === 'dark' ? 'light-content' : 'dark-content'}
+      />
 
-          <Pressable
-            onPress={() => setView(view === 'settings' ? 'home' : 'settings')}
-            style={[
-              styles.headerButton,
-              {
-                backgroundColor: view === 'settings' ? palette.accent : palette.card,
-                borderColor: palette.border,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.headerButtonText,
-                { color: view === 'settings' ? palette.accentText : palette.text },
-              ]}
-            >
-              {view === 'settings' ? 'Done' : 'Settings & OTA'}
-            </Text>
-          </Pressable>
-        </View>
+      {/* Smooth Collapsing Top Bar Below Dynamic Island */}
+      {!hideAllOverlay && (
+        <Animated.View
+          style={[
+            styles.safariTopBar,
+            {
+              height: topBarHeight,
+              opacity: topBarOpacity,
+              backgroundColor: palette.glassBg,
+              borderBottomColor: palette.border,
+            },
+          ]}
+        >
+          <View style={styles.safariTopInner}>
+            <View style={[styles.pillBadge, { backgroundColor: palette.badgeBg }]}>
+              <Text style={[styles.pillBadgeText, { color: palette.badgeText }]}>
+                {APP_META.japaneseName} · {APP_META.versionLabel} · {prefs.level}
+              </Text>
+            </View>
 
-        {view === 'study' ? (
-          <View style={[styles.studyBodyWrap, { backgroundColor: palette.bg }]}>
-            <RestoredCurriculumApp />
-          </View>
-        ) : (
-          <ScrollView
-            style={styles.scrollView}
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {view === 'home' ? (
-              <>
-                <Text style={[styles.pageTitle, { color: palette.text }]}>JLPTMaster Home</Text>
-                <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                  Select your JLPT track, customize themes, and launch your full Kana, Vocab,
-                  Pronunciation, Translate, Quiz & AI suite.
-                </Text>
-
-                <View
-                  style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
+            <View style={styles.topRightActions}>
+              {view === 'study' && (
+                <Pressable
+                  onPress={() => {
+                    setReadingOnly(true);
+                    setChromeExpanded(false);
+                  }}
+                  style={[
+                    styles.headerButton,
+                    { backgroundColor: palette.cardMuted, borderColor: palette.border },
+                  ]}
                 >
-                  <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                    Choose JLPT Level
+                  <Text style={[styles.headerButtonText, { color: palette.text }]}>Focus</Text>
+                </Pressable>
+              )}
+
+              <Pressable
+                onPress={() => {
+                  wakeChrome();
+                  setView(view === 'settings' ? 'home' : 'settings');
+                }}
+                style={[
+                  styles.headerButton,
+                  {
+                    backgroundColor: view === 'settings' ? palette.accent : palette.cardMuted,
+                    borderColor: palette.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.headerButtonText,
+                    { color: view === 'settings' ? palette.accentText : palette.text },
+                  ]}
+                >
+                  {view === 'settings' ? 'Done' : 'Settings'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </Animated.View>
+      )}
+
+      {/* Minimal Floating Pill When Idle in Study Mode */}
+      {hideAllOverlay && (
+        <Pressable
+          onPress={wakeChrome}
+          style={[
+            styles.minimalWakePill,
+            {
+              backgroundColor: palette.glassBg,
+              borderColor: palette.glassBorder,
+            },
+          ]}
+        >
+          <Text style={[styles.minimalWakeText, { color: palette.subtext }]}>
+            {APP_META.japaneseName} {APP_META.versionLabel} · Tap for controls
+          </Text>
+        </Pressable>
+      )}
+
+      {/* Main Content */}
+      {view === 'study' ? (
+        <View
+          style={[
+            styles.fullBleedStudy,
+            {
+              backgroundColor: palette.bg,
+              paddingTop: hideAllOverlay ? 88 : 0,
+              paddingBottom: hideAllOverlay ? 16 : 86,
+            },
+          ]}
+        >
+          <RestoredCurriculumApp />
+        </View>
+      ) : (
+        <ScrollView
+          style={styles.fullBleedScroll}
+          contentContainerStyle={styles.fullBleedContent}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+        >
+          {view === 'home' ? (
+            <>
+              <View style={[styles.edgeBand, { borderBottomColor: palette.border }]}>
+                <Text style={[styles.heroTitle, { color: palette.text }]}>
+                  {APP_META.japaneseName}{' '}
+                  <Text style={[styles.versionTag, { color: palette.accent }]}>
+                    {APP_META.versionLabel}
                   </Text>
-                  <View style={styles.levelRow}>
-                    {LEVELS.map((item) => {
-                      const selected = prefs.level === item.id;
-                      return (
-                        <Pressable
-                          key={item.id}
-                          onPress={() => savePrefs({ ...prefs, level: item.id })}
+                </Text>
+                <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
+                  Full-bleed workspace for {APP_META.japaneseName} ({APP_META.versionLabel}). Bars
+                  glide smoothly on scroll and fade out when idle so your study content stays
+                  clear.
+                </Text>
+              </View>
+
+              <View style={[styles.edgeBand, { borderBottomColor: palette.border }]}>
+                <Text style={[styles.sectionTitle, { color: palette.text }]}>JLPT Level</Text>
+                <View style={styles.levelRow}>
+                  {LEVELS.map((item) => {
+                    const selected = prefs.level === item.id;
+                    return (
+                      <Pressable
+                        key={item.id}
+                        onPress={() => savePrefs({ ...prefs, level: item.id })}
+                        style={[
+                          styles.levelChip,
+                          {
+                            backgroundColor: selected ? palette.accent : palette.cardMuted,
+                            borderColor: selected ? palette.accent : palette.border,
+                          },
+                        ]}
+                      >
+                        <Text
                           style={[
-                            styles.levelChip,
-                            {
-                              backgroundColor: selected ? palette.accent : palette.cardMuted,
-                              borderColor: selected ? palette.accent : palette.border,
-                            },
+                            styles.levelChipText,
+                            { color: selected ? palette.accentText : palette.text },
                           ]}
                         >
-                          <Text
-                            style={[
-                              styles.levelChipText,
-                              { color: selected ? palette.accentText : palette.text },
-                            ]}
-                          >
-                            {item.id}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-
-                  <View
-                    style={[
-                      styles.levelSummaryBox,
-                      { backgroundColor: palette.cardMuted, borderColor: palette.border },
-                    ]}
-                  >
-                    <Text style={[styles.levelSummaryStatus, { color: palette.accent }]}>
-                      {prefs.level} · {activeLevelObj.status}
-                    </Text>
-                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                      {activeLevelObj.desc}
-                    </Text>
-                  </View>
+                          {item.id}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
                 </View>
 
-                <View
-                  style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
-                >
-                  <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                    Full Study Suite
+                <View style={[styles.edgeNote, { backgroundColor: palette.cardMuted }]}>
+                  <Text style={[styles.levelSummaryStatus, { color: palette.accent }]}>
+                    {prefs.level} · {activeLevelObj.status}
                   </Text>
                   <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                    Opens your complete Lessons, Kana tables, Audio Pronunciation, Floating
-                    Translate Button, Kanji, Grammar, Shuffled Quizzes, and AI Sensei.
+                    {activeLevelObj.desc}
                   </Text>
+                </View>
+              </View>
 
+              <View style={[styles.edgeBand, { borderBottomColor: palette.border }]}>
+                <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                  Full Study Suite
+                </Text>
+                <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                  Open your full Kana, Vocab, Pronunciation, Floating Translate Button, Kanji,
+                  Grammar, Quiz & AI Sensei reader.
+                </Text>
+
+                <Pressable
+                  onPress={() => {
+                    wakeChrome();
+                    setView('study');
+                  }}
+                  style={[styles.fullWidthBtn, { backgroundColor: palette.accent }]}
+                >
+                  <Text style={[styles.primaryBtnText, { color: palette.accentText }]}>
+                    Enter {prefs.level} {APP_META.japaneseName} ({APP_META.versionLabel}) →
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View style={styles.edgeBand}>
+                <Text style={[styles.sectionTitle, { color: palette.text }]}>Theme Mode</Text>
+                <View style={styles.themeRow}>
+                  {(
+                    [
+                      { id: 'paper', label: 'Warm Paper' },
+                      { id: 'indigo', label: 'Indigo Mist' },
+                      { id: 'dark', label: 'Slate Night' },
+                    ] as { id: ThemeMode; label: string }[]
+                  ).map((t) => {
+                    const active = prefs.theme === t.id;
+                    return (
+                      <Pressable
+                        key={t.id}
+                        onPress={() => savePrefs({ ...prefs, theme: t.id })}
+                        style={[
+                          styles.themeChip,
+                          {
+                            backgroundColor: active ? palette.accent : palette.cardMuted,
+                            borderColor: active ? palette.accent : palette.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.themeChipText,
+                            { color: active ? palette.accentText : palette.text },
+                          ]}
+                        >
+                          {t.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            </>
+          ) : (
+            <>
+              <View style={[styles.edgeBand, { borderBottomColor: palette.border }]}>
+                <Text style={[styles.pageTitle, { color: palette.text }]}>
+                  Settings & OTA · {APP_META.japaneseName} {APP_META.versionLabel}
+                </Text>
+                <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
+                  Appearance, startup view, and over-the-air updates for {APP_META.japaneseName}.
+                </Text>
+              </View>
+
+              <View style={[styles.edgeBand, { borderBottomColor: palette.border }]}>
+                <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                  Appearance Theme
+                </Text>
+                <View style={styles.themeRow}>
+                  {(
+                    [
+                      { id: 'paper', label: 'Warm Paper' },
+                      { id: 'indigo', label: 'Indigo Mist' },
+                      { id: 'dark', label: 'Slate Night' },
+                    ] as { id: ThemeMode; label: string }[]
+                  ).map((t) => {
+                    const active = prefs.theme === t.id;
+                    return (
+                      <Pressable
+                        key={t.id}
+                        onPress={() => savePrefs({ ...prefs, theme: t.id })}
+                        style={[
+                          styles.themeChip,
+                          {
+                            backgroundColor: active ? palette.accent : palette.cardMuted,
+                            borderColor: active ? palette.accent : palette.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.themeChipText,
+                            { color: active ? palette.accentText : palette.text },
+                          ]}
+                        >
+                          {t.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <View style={[styles.switchRow, { borderTopColor: palette.border }]}>
+                  <View style={styles.switchLabelWrap}>
+                    <Text style={[styles.switchTitle, { color: palette.text }]}>
+                      Start on Home Hub
+                    </Text>
+                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                      Turn off to launch directly into lessons
+                    </Text>
+                  </View>
+                  <Switch
+                    value={prefs.defaultStartOnHome}
+                    onValueChange={(val) => savePrefs({ ...prefs, defaultStartOnHome: val })}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.edgeBand}>
+                <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                  Over-the-Air (OTA) Updates
+                </Text>
+                <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                  Enabled: {String(Updates.isEnabled)} · Runtime:{' '}
+                  {Updates.runtimeVersion ?? '1.0.0'}
+                </Text>
+                <Text style={[styles.statusFootnote, { color: palette.subtext }]}>{otaStatus}</Text>
+
+                <View style={styles.actionRow}>
                   <Pressable
-                    onPress={() => setView('study')}
+                    onPress={handleCheckOta}
+                    disabled={checkingOta}
                     style={[styles.primaryBtn, { backgroundColor: palette.accent }]}
                   >
                     <Text style={[styles.primaryBtnText, { color: palette.accentText }]}>
-                      Enter {prefs.level} Lessons →
+                      {checkingOta ? 'Checking...' : 'Check & Apply OTA Update'}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={handleShowBuildInfo}
+                    style={[
+                      styles.secondaryBtn,
+                      { backgroundColor: palette.cardMuted, borderColor: palette.border },
+                    ]}
+                  >
+                    <Text style={[styles.secondaryBtnText, { color: palette.text }]}>
+                      Build Info
                     </Text>
                   </Pressable>
                 </View>
+              </View>
+            </>
+          )}
+        </ScrollView>
+      )}
 
-                <View
-                  style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
-                >
-                  <Text style={[styles.sectionTitle, { color: palette.text }]}>Quick Appearance</Text>
-                  <View style={styles.themeRow}>
-                    {(
-                      [
-                        { id: 'paper', label: 'Warm Paper' },
-                        { id: 'indigo', label: 'Indigo Mist' },
-                        { id: 'dark', label: 'Slate Night' },
-                      ] as { id: ThemeMode; label: string }[]
-                    ).map((t) => {
-                      const active = prefs.theme === t.id;
-                      return (
-                        <Pressable
-                          key={t.id}
-                          onPress={() => savePrefs({ ...prefs, theme: t.id })}
-                          style={[
-                            styles.themeChip,
-                            {
-                              backgroundColor: active ? palette.accent : palette.cardMuted,
-                              borderColor: active ? palette.accent : palette.border,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.themeChipText,
-                              { color: active ? palette.accentText : palette.text },
-                            ]}
-                          >
-                            {t.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              </>
-            ) : (
-              <>
-                <Text style={[styles.pageTitle, { color: palette.text }]}>
-                  Appearance & OTA Settings
-                </Text>
-                <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                  Personalize your JLPTMaster theme and manage Over-the-Air updates.
-                </Text>
-
-                <View
-                  style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
-                >
-                  <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                    Appearance Theme
-                  </Text>
-                  <View style={styles.themeRow}>
-                    {(
-                      [
-                        { id: 'paper', label: 'Warm Paper' },
-                        { id: 'indigo', label: 'Indigo Mist' },
-                        { id: 'dark', label: 'Slate Night' },
-                      ] as { id: ThemeMode; label: string }[]
-                    ).map((t) => {
-                      const active = prefs.theme === t.id;
-                      return (
-                        <Pressable
-                          key={t.id}
-                          onPress={() => savePrefs({ ...prefs, theme: t.id })}
-                          style={[
-                            styles.themeChip,
-                            {
-                              backgroundColor: active ? palette.accent : palette.cardMuted,
-                              borderColor: active ? palette.accent : palette.border,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.themeChipText,
-                              { color: active ? palette.accentText : palette.text },
-                            ]}
-                          >
-                            {t.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-
-                  <View
-                    style={[
-                      styles.switchRow,
-                      styles.switchRowDivider,
-                      { borderTopColor: palette.border },
-                    ]}
-                  >
-                    <View style={styles.switchLabelWrap}>
-                      <Text style={[styles.switchTitle, { color: palette.text }]}>
-                        Start App on Home Hub
-                      </Text>
-                      <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                        Turn off to jump straight into lessons on app launch
-                      </Text>
-                    </View>
-                    <Switch
-                      value={prefs.defaultStartOnHome}
-                      onValueChange={(val) => savePrefs({ ...prefs, defaultStartOnHome: val })}
-                    />
-                  </View>
-                </View>
-
-                <View
-                  style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
-                >
-                  <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                    Over-the-Air (OTA) Updates
-                  </Text>
-                  <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                    Enabled: {String(Updates.isEnabled)} · Runtime:{' '}
-                    {Updates.runtimeVersion ?? '1.0.0'}
-                  </Text>
-                  <Text style={[styles.statusFootnote, { color: palette.subtext }]}>
-                    {otaStatus}
-                  </Text>
-
-                  <View style={styles.actionRow}>
-                    <Pressable
-                      onPress={handleCheckOta}
-                      disabled={checkingOta}
-                      style={[styles.primaryBtn, { backgroundColor: palette.accent }]}
-                    >
-                      <Text style={[styles.primaryBtnText, { color: palette.accentText }]}>
-                        {checkingOta ? 'Checking...' : 'Check & Apply OTA Update'}
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={handleShowBuildInfo}
-                      style={[
-                        styles.secondaryBtn,
-                        { backgroundColor: palette.cardMuted, borderColor: palette.border },
-                      ]}
-                    >
-                      <Text style={[styles.secondaryBtnText, { color: palette.text }]}>
-                        Build Info
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              </>
-            )}
-          </ScrollView>
-        )}
-
-        <View
+      {/* Detached Floating Liquid Glass Pill (Spring-Animated, Not Footer-Anchored) */}
+      {!hideAllOverlay && (
+        <Animated.View
           style={[
-            styles.floatingGlassDeck,
+            styles.floatingLiquidPill,
             {
+              bottom: deckBottom,
+              opacity: deckOpacity,
+              transform: [{ scale: deckScale }],
               backgroundColor: palette.glassBg,
               borderColor: palette.glassBorder,
             },
@@ -437,18 +600,21 @@ export default function CombinedJLPTMasterRoot() {
         >
           {(
             [
-              { key: 'home', label: 'Home Hub' },
-              { key: 'study', label: `${prefs.level} Lessons` },
-              { key: 'settings', label: 'Settings & OTA' },
+              { key: 'home', label: 'Home' },
+              { key: 'study', label: `${prefs.level}` },
+              { key: 'settings', label: 'Settings' },
             ] as { key: ShellView; label: string }[]
           ).map((tab) => {
             const focused = view === tab.key;
             return (
               <Pressable
                 key={tab.key}
-                onPress={() => setView(tab.key)}
+                onPress={() => {
+                  wakeChrome();
+                  setView(tab.key);
+                }}
                 style={[
-                  styles.glassNavPill,
+                  styles.glassPillBtn,
                   focused && {
                     backgroundColor: palette.glassPill,
                     borderColor: palette.accent,
@@ -468,23 +634,50 @@ export default function CombinedJLPTMasterRoot() {
               </Pressable>
             );
           })}
-        </View>
-      </View>
-    </SafeAreaView>
+        </Animated.View>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
-  container: { flex: 1 },
-  topBar: {
+  fullScreenRoot: {
+    flex: 1,
+    width: '100%',
+  },
+  safariTopBar: {
+    width: '100%',
+    overflow: 'hidden',
+    borderBottomWidth: 1,
+    justifyContent: 'flex-end',
+  },
+  safariTopInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 6,
+    paddingTop: 56,
+    paddingBottom: 10,
     gap: 8,
+  },
+  topRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  minimalWakePill: {
+    position: 'absolute',
+    top: 58,
+    alignSelf: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    zIndex: 30,
+  },
+  minimalWakeText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   pillBadge: {
     paddingHorizontal: 11,
@@ -497,8 +690,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   headerButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
   },
@@ -506,38 +699,49 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  studyBodyWrap: {
+  fullBleedStudy: {
     flex: 1,
-    paddingBottom: 82,
+    width: '100%',
   },
-  scrollView: { flex: 1 },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 112,
-    gap: 14,
+  fullBleedScroll: {
+    flex: 1,
+    width: '100%',
+  },
+  fullBleedContent: {
+    paddingBottom: 120,
+  },
+  edgeBand: {
+    width: '100%',
+    paddingHorizontal: 18,
+    paddingVertical: 18,
+    borderBottomWidth: 1,
+    gap: 12,
+  },
+  heroTitle: {
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
+  versionTag: {
+    fontSize: 18,
+    fontWeight: '700',
   },
   pageTitle: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: '800',
     letterSpacing: -0.4,
   },
   pageSubtitle: {
     fontSize: 14,
-    lineHeight: 20,
-  },
-  card: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 15,
-    gap: 10,
+    lineHeight: 21,
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   cardMutedText: {
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   levelRow: {
     flexDirection: 'row',
@@ -554,15 +758,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
   },
-  levelSummaryBox: {
+  edgeNote: {
     borderRadius: 12,
-    borderWidth: 1,
-    padding: 11,
+    padding: 12,
     gap: 4,
   },
   levelSummaryStatus: {
     fontSize: 12,
     fontWeight: '800',
+  },
+  fullWidthBtn: {
+    width: '100%',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    alignItems: 'center',
   },
   themeRow: {
     flexDirection: 'row',
@@ -615,10 +825,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-  },
-  switchRowDivider: {
     borderTopWidth: 1,
-    paddingTop: 10,
+    paddingTop: 12,
+    marginTop: 4,
   },
   switchLabelWrap: {
     flex: 1,
@@ -628,26 +837,25 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  floatingGlassDeck: {
+  floatingLiquidPill: {
     position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 16,
+    alignSelf: 'center',
     flexDirection: 'row',
-    borderRadius: 26,
+    borderRadius: 999,
     borderWidth: 1,
-    padding: 6,
-    gap: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    gap: 4,
     shadowColor: '#020617',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.28,
-    shadowRadius: 18,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.42,
+    shadowRadius: 24,
+    elevation: 12,
   },
-  glassNavPill: {
-    flex: 1,
-    paddingVertical: 11,
-    borderRadius: 20,
+  glassPillBtn: {
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 999,
     alignItems: 'center',
   },
   navLabel: {
