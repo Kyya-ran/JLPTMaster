@@ -16,6 +16,32 @@ type JLPTLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
 type ActiveTab = 'home' | 'lessons' | 'settings';
 type ThemeMode = 'paper' | 'indigo' | 'dark';
 
+interface VocabEntry {
+  jp: string;
+  reading: string;
+  en: string;
+}
+
+interface GrammarEntry {
+  pattern: string;
+  meaning: string;
+  exampleJp: string;
+  exampleReading: string;
+  exampleEn: string;
+}
+
+interface KanjiEntry {
+  char: string;
+  reading: string;
+  meaning: string;
+}
+
+interface QuizQuestion {
+  prompt: string;
+  options: string[];
+  answerIndex: number;
+}
+
 interface LessonItem {
   id: number;
   title: string;
@@ -23,6 +49,10 @@ interface LessonItem {
   stats: string;
   unlocked: boolean;
   comingSoon?: boolean;
+  vocab: VocabEntry[];
+  grammar: GrammarEntry[];
+  kanji: KanjiEntry[];
+  quiz: QuizQuestion[];
 }
 
 interface UserPrefs {
@@ -30,15 +60,17 @@ interface UserPrefs {
   theme: ThemeMode;
   showFurigana: boolean;
   shuffleQuiz: boolean;
+  completedIds: Record<string, boolean>;
 }
 
-const PREFS_STORAGE_KEY = '@jlptmaster/prefs_v1';
+const PREFS_STORAGE_KEY = '@jlptmaster/prefs_v2';
 
 const DEFAULT_PREFS: UserPrefs = {
   level: 'N5',
-  theme: 'paper',
+  theme: 'dark',
   showFurigana: true,
   shuffleQuiz: true,
+  completedIds: {},
 };
 
 const LEVELS: JLPTLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1'];
@@ -51,6 +83,51 @@ const LESSONS_BY_LEVEL: Record<JLPTLevel, LessonItem[]> = {
       subtitle: 'Core greetings, nationalities, and わたしは〜です',
       stats: '38 Words · 6 Grammar · 10 Kanji',
       unlocked: true,
+      vocab: [
+        { jp: 'わたし', reading: 'watashi', en: 'I / me' },
+        { jp: '学生', reading: 'がくせい (gakusei)', en: 'student' },
+        { jp: '先生', reading: 'せんせい (sensei)', en: 'teacher / instructor' },
+        { jp: '日本', reading: 'にほん (Nihon)', en: 'Japan' },
+        { jp: 'はじめまして', reading: 'hajimemashite', en: 'How do you do? (Nice to meet you)' },
+      ],
+      grammar: [
+        {
+          pattern: 'A は B です',
+          meaning: 'A is B (polite identification)',
+          exampleJp: 'わたしは学生です。',
+          exampleReading: 'Watashi wa gakusei desu.',
+          exampleEn: 'I am a student.',
+        },
+        {
+          pattern: 'A は B ではありません',
+          meaning: 'A is not B (polite negative)',
+          exampleJp: 'わたしは先生ではありません。',
+          exampleReading: 'Watashi wa sensei dewa arimasen.',
+          exampleEn: 'I am not a teacher.',
+        },
+      ],
+      kanji: [
+        { char: '私', reading: 'わたし / し', meaning: 'I, private' },
+        { char: '学', reading: 'まな・ぶ / がく', meaning: 'study, learning' },
+        { char: '生', reading: 'い・きる / せい', meaning: 'life, birth, student' },
+        { char: '日', reading: 'ひ / にち', meaning: 'day, sun, Japan' },
+      ],
+      quiz: [
+        {
+          prompt: 'How do you say "I am a student" politely?',
+          options: [
+            'わたしは学生です。',
+            'わたしは学生ではありません。',
+            'これは先生です。',
+          ],
+          answerIndex: 0,
+        },
+        {
+          prompt: 'What does 先生 (せんせい) mean?',
+          options: ['Student', 'Teacher', 'Country'],
+          answerIndex: 1,
+        },
+      ],
     },
     {
       id: 2,
@@ -58,6 +135,33 @@ const LESSONS_BY_LEVEL: Record<JLPTLevel, LessonItem[]> = {
       subtitle: 'Pass Lesson 1 Shuffled Quiz (75%+) to unlock',
       stats: 'これ・それ・あれ · 42 Words · 8 Kanji',
       unlocked: false,
+      vocab: [
+        { jp: 'これ', reading: 'kore', en: 'this thing (near speaker)' },
+        { jp: 'それ', reading: 'sore', en: 'that thing (near listener)' },
+        { jp: 'あれ', reading: 'are', en: 'that thing over there (away from both)' },
+        { jp: '本', reading: 'ほん (hon)', en: 'book' },
+        { jp: 'かばん', reading: 'kaban', en: 'bag' },
+      ],
+      grammar: [
+        {
+          pattern: 'これ / それ / あれ は 〜です',
+          meaning: 'This / that / that over there is ~',
+          exampleJp: 'これはわたしの本です。',
+          exampleReading: 'Kore wa watashi no hon desu.',
+          exampleEn: 'This is my book.',
+        },
+      ],
+      kanji: [
+        { char: '本', reading: 'ほん / もと', meaning: 'book, origin' },
+        { char: '何', reading: 'なに / なん', meaning: 'what' },
+      ],
+      quiz: [
+        {
+          prompt: 'Which word means "this thing" near the speaker?',
+          options: ['それ', 'これ', 'あれ'],
+          answerIndex: 1,
+        },
+      ],
     },
     {
       id: 3,
@@ -65,6 +169,32 @@ const LESSONS_BY_LEVEL: Record<JLPTLevel, LessonItem[]> = {
       subtitle: 'Pass Lesson 2 Shuffled Quiz (75%+) to unlock',
       stats: 'ここ・そこ・あそこ · 40 Words · 9 Kanji',
       unlocked: false,
+      vocab: [
+        { jp: 'ここ', reading: 'koko', en: 'here' },
+        { jp: 'そこ', reading: 'soko', en: 'there (near listener)' },
+        { jp: 'あそこ', reading: 'asoko', en: 'over there' },
+        { jp: 'いくら', reading: 'ikura', en: 'how much (price)' },
+      ],
+      grammar: [
+        {
+          pattern: 'ここは 〜 です',
+          meaning: 'Here is ~',
+          exampleJp: 'ここは図書館です。',
+          exampleReading: 'Koko wa toshokan desu.',
+          exampleEn: 'Here is the library.',
+        },
+      ],
+      kanji: [
+        { char: '今', reading: 'いま / こん', meaning: 'now' },
+        { char: '円', reading: 'えん', meaning: 'yen, circle' },
+      ],
+      quiz: [
+        {
+          prompt: 'What does いくら ask about?',
+          options: ['Time', 'Price', 'Location'],
+          answerIndex: 1,
+        },
+      ],
     },
     {
       id: 4,
@@ -72,6 +202,11 @@ const LESSONS_BY_LEVEL: Record<JLPTLevel, LessonItem[]> = {
       subtitle: 'Pass Lesson 3 Shuffled Quiz (75%+) to unlock',
       stats: 'Telling time · 44 Words · 11 Kanji',
       unlocked: false,
+      comingSoon: true,
+      vocab: [{ jp: 'いま', reading: 'いま', en: 'now' }],
+      grammar: [],
+      kanji: [{ char: '時', reading: 'とき / じ', meaning: 'time, hour' }],
+      quiz: [],
     },
     {
       id: 5,
@@ -79,6 +214,11 @@ const LESSONS_BY_LEVEL: Record<JLPTLevel, LessonItem[]> = {
       subtitle: 'Pass Lesson 4 Shuffled Quiz (75%+) to unlock',
       stats: 'いく・くる・かえる · 36 Words · 10 Kanji',
       unlocked: false,
+      comingSoon: true,
+      vocab: [{ jp: 'いきます', reading: 'いきます', en: 'to go' }],
+      grammar: [],
+      kanji: [{ char: '行', reading: 'い・く / こう', meaning: 'go' }],
+      quiz: [],
     },
     {
       id: 6,
@@ -87,6 +227,10 @@ const LESSONS_BY_LEVEL: Record<JLPTLevel, LessonItem[]> = {
       stats: 'Offline bundle queued',
       unlocked: false,
       comingSoon: true,
+      vocab: [],
+      grammar: [],
+      kanji: [],
+      quiz: [],
     },
     {
       id: 7,
@@ -95,6 +239,10 @@ const LESSONS_BY_LEVEL: Record<JLPTLevel, LessonItem[]> = {
       stats: 'Offline bundle queued',
       unlocked: false,
       comingSoon: true,
+      vocab: [],
+      grammar: [],
+      kanji: [],
+      quiz: [],
     },
     {
       id: 8,
@@ -103,6 +251,10 @@ const LESSONS_BY_LEVEL: Record<JLPTLevel, LessonItem[]> = {
       stats: 'Offline bundle queued',
       unlocked: false,
       comingSoon: true,
+      vocab: [],
+      grammar: [],
+      kanji: [],
+      quiz: [],
     },
   ],
   N4: [
@@ -112,44 +264,66 @@ const LESSONS_BY_LEVEL: Record<JLPTLevel, LessonItem[]> = {
       subtitle: 'Expressing plans and offers with 〜ようと思う',
       stats: '45 Words · 7 Grammar · 14 Kanji',
       unlocked: true,
-    },
-    {
-      id: 2,
-      title: 'N4 Lesson 2: Conditionals & Advice',
-      subtitle: 'Pass N4 Lesson 1 Shuffled Quiz (75%+) to unlock',
-      stats: '〜たら・〜ば · 48 Words · 12 Kanji',
-      unlocked: false,
-      comingSoon: true,
+      vocab: [
+        { jp: '予定', reading: 'よてい (yotei)', en: 'plan / schedule' },
+        { jp: '準備', reading: 'じゅんび (junbi)', en: 'preparation' },
+      ],
+      grammar: [
+        {
+          pattern: 'Volitional + と思っています',
+          meaning: 'I am thinking of / planning to ~',
+          exampleJp: '来月、京都へ行こうと思っています。',
+          exampleReading: 'Raigetsu, Kyōto e ikō to omotte imasu.',
+          exampleEn: 'I am planning to go to Kyoto next month.',
+        },
+      ],
+      kanji: [{ char: '意', reading: 'い', meaning: 'mind, intention' }],
+      quiz: [
+        {
+          prompt: '〜と思っています expresses:',
+          options: ['A current plan/intention', 'Past regret', 'Permission'],
+          answerIndex: 0,
+        },
+      ],
     },
   ],
   N3: [
     {
       id: 1,
       title: 'N3 Bridge: Nuance & Context',
-      subtitle: 'Intermediate pack preview — add N3 JSON lessons next',
+      subtitle: 'Intermediate pack starter lesson',
       stats: 'Starter pack',
       unlocked: true,
-      comingSoon: true,
+      vocab: [{ jp: '雰囲気', reading: 'ふんいき (funʼiki)', en: 'atmosphere / mood' }],
+      grammar: [],
+      kanji: [],
+      quiz: [],
     },
   ],
   N2: [
     {
       id: 1,
       title: 'N2 Bridge: Abstract Expressions',
-      subtitle: 'Upper-intermediate pack preview — add N2 JSON lessons next',
+      subtitle: 'Upper-intermediate starter lesson',
       stats: 'Starter pack',
       unlocked: true,
-      comingSoon: true,
+      vocab: [{ jp: '傾向', reading: 'けいこう (keikō)', en: 'tendency / trend' }],
+      grammar: [],
+      kanji: [],
+      quiz: [],
     },
   ],
   N1: [
     {
       id: 1,
       title: 'N1 Bridge: Formal & Editorial Japanese',
-      subtitle: 'Advanced pack preview — add N1 JSON lessons next',
+      subtitle: 'Advanced starter lesson',
       stats: 'Starter pack',
       unlocked: true,
-      comingSoon: true,
+      vocab: [{ jp: '観点', reading: 'かんてん (kanten)', en: 'point of view / perspective' }],
+      grammar: [],
+      kanji: [],
+      quiz: [],
     },
   ],
 };
@@ -157,17 +331,19 @@ const LESSONS_BY_LEVEL: Record<JLPTLevel, LessonItem[]> = {
 function getPalette(theme: ThemeMode) {
   if (theme === 'dark') {
     return {
-      bg: '#0F172A',
-      card: '#1E293B',
-      cardMuted: '#172033',
+      bg: '#08111E',
+      card: '#101D30',
+      cardMuted: '#162740',
       text: '#F8FAFC',
       subtext: '#94A3B8',
-      border: '#334155',
+      border: 'rgba(148, 163, 184, 0.22)',
       accent: '#38BDF8',
-      accentText: '#082F49',
-      badgeBg: '#164E63',
-      badgeText: '#BAE6FD',
-      navBg: '#0B1120',
+      accentText: '#062438',
+      badgeBg: 'rgba(20, 184, 166, 0.18)',
+      badgeText: '#5EEAD4',
+      glassBg: 'rgba(16, 29, 48, 0.84)',
+      glassPill: 'rgba(56, 189, 248, 0.18)',
+      glassBorder: 'rgba(186, 230, 253, 0.28)',
     };
   }
   if (theme === 'indigo') {
@@ -177,12 +353,14 @@ function getPalette(theme: ThemeMode) {
       cardMuted: '#E0E7FF',
       text: '#1E1B4B',
       subtext: '#4338CA',
-      border: '#C7D2FE',
+      border: 'rgba(79, 70, 229, 0.2)',
       accent: '#4F46E5',
       accentText: '#FFFFFF',
-      badgeBg: '#E0E7FF',
+      badgeBg: 'rgba(79, 70, 229, 0.14)',
       badgeText: '#3730A3',
-      navBg: '#FFFFFF',
+      glassBg: 'rgba(255, 255, 255, 0.84)',
+      glassPill: 'rgba(79, 70, 229, 0.16)',
+      glassBorder: 'rgba(255, 255, 255, 0.85)',
     };
   }
   return {
@@ -191,18 +369,23 @@ function getPalette(theme: ThemeMode) {
     cardMuted: '#F1F5F9',
     text: '#0F172A',
     subtext: '#64748B',
-    border: '#E2E8F0',
+    border: 'rgba(15, 23, 42, 0.12)',
     accent: '#2563EB',
     accentText: '#FFFFFF',
-    badgeBg: '#DCFCE7',
+    badgeBg: 'rgba(22, 163, 74, 0.14)',
     badgeText: '#166534',
-    navBg: '#FFFFFF',
+    glassBg: 'rgba(255, 255, 255, 0.86)',
+    glassPill: 'rgba(37, 99, 235, 0.14)',
+    glassBorder: 'rgba(255, 255, 255, 0.9)',
   };
 }
 
 export default function JLPTMasterHomeScreen() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
   const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
+  const [selectedLesson, setSelectedLesson] = useState<LessonItem | null>(null);
+  const [lessonSection, setLessonSection] = useState<'vocab' | 'grammar' | 'kanji' | 'quiz'>('vocab');
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [checkingOta, setCheckingOta] = useState(false);
   const [otaStatus, setOtaStatus] = useState<string>('Ready to check for OTA updates');
 
@@ -221,24 +404,87 @@ export default function JLPTMasterHomeScreen() {
             typeof parsed.showFurigana === 'boolean' ? parsed.showFurigana : prev.showFurigana,
           shuffleQuiz:
             typeof parsed.shuffleQuiz === 'boolean' ? parsed.shuffleQuiz : prev.shuffleQuiz,
+          completedIds:
+            parsed.completedIds && typeof parsed.completedIds === 'object'
+              ? parsed.completedIds
+              : prev.completedIds,
         }));
       })
-      .catch(() => {
-        // Keep defaults if storage is empty or unreadable
-      });
+      .catch(() => {});
   }, []);
 
   const savePrefs = async (next: UserPrefs) => {
     setPrefs(next);
     try {
       await AsyncStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage write errors
-    }
+    } catch {}
   };
 
   const palette = useMemo(() => getPalette(prefs.theme), [prefs.theme]);
-  const lessons = LESSONS_BY_LEVEL[prefs.level];
+
+  const lessons = useMemo(() => {
+    const base = LESSONS_BY_LEVEL[prefs.level];
+    return base.map((item, index) => {
+      if (index === 0) return { ...item, unlocked: true };
+      const prevKey = `${prefs.level}-${base[index - 1].id}`;
+      const unlockedByPrev = Boolean(prefs.completedIds[prevKey]);
+      return {
+        ...item,
+        unlocked: item.unlocked || unlockedByPrev,
+      };
+    });
+  }, [prefs.level, prefs.completedIds]);
+
+  const openLesson = (lesson: LessonItem) => {
+    if (!lesson.unlocked) {
+      Alert.alert(
+        'Lesson Locked',
+        'Complete the previous lesson quiz (75%+) to unlock this lesson.'
+      );
+      return;
+    }
+    setSelectedLesson(lesson);
+    setLessonSection('vocab');
+    setSelectedAnswers({});
+  };
+
+  const handleSubmitQuiz = (lesson: LessonItem) => {
+    if (lesson.quiz.length === 0) {
+      const nextCompleted = {
+        ...prefs.completedIds,
+        [`${prefs.level}-${lesson.id}`]: true,
+      };
+      savePrefs({ ...prefs, completedIds: nextCompleted });
+      Alert.alert('Lesson Completed', 'Marked as completed and next lesson unlocked.');
+      return;
+    }
+
+    let correct = 0;
+    lesson.quiz.forEach((q, idx) => {
+      if (selectedAnswers[idx] === q.answerIndex) {
+        correct += 1;
+      }
+    });
+    const scorePct = Math.round((correct / lesson.quiz.length) * 100);
+    const passed = scorePct >= 75;
+
+    if (passed) {
+      const nextCompleted = {
+        ...prefs.completedIds,
+        [`${prefs.level}-${lesson.id}`]: true,
+      };
+      savePrefs({ ...prefs, completedIds: nextCompleted });
+      Alert.alert(
+        `Quiz Passed (${scorePct}%)`,
+        `${correct}/${lesson.quiz.length} correct! The next lesson is now unlocked.`
+      );
+    } else {
+      Alert.alert(
+        `Score: ${scorePct}%`,
+        `${correct}/${lesson.quiz.length} correct. Aim for 75%+ to unlock the next lesson.`
+      );
+    }
+  };
 
   const handleCheckOta = async () => {
     if (__DEV__) {
@@ -263,7 +509,7 @@ export default function JLPTMasterHomeScreen() {
 
       if (!check.isAvailable) {
         const msg = `Up to date (runtime: ${Updates.runtimeVersion ?? 'none'}, channel: ${
-          Updates.channel ?? 'default'
+          Updates.channel ?? 'production'
         }).`;
         setOtaStatus(msg);
         Alert.alert('Already Up to Date', msg);
@@ -296,29 +542,6 @@ export default function JLPTMasterHomeScreen() {
     );
   };
 
-  const handleLessonPress = (lesson: LessonItem) => {
-    if (lesson.comingSoon) {
-      Alert.alert(
-        lesson.title,
-        'This lesson pack is queued for offline JSON expansion. You can still review unlocked lessons right now.'
-      );
-      return;
-    }
-    if (!lesson.unlocked) {
-      Alert.alert(
-        'Lesson Locked',
-        'Complete the previous lesson quiz with 75%+ to unlock this lesson.'
-      );
-      return;
-    }
-    Alert.alert(
-      lesson.title,
-      `${lesson.subtitle}\n\nFurigana: ${prefs.showFurigana ? 'ON' : 'OFF'} · Quiz Shuffle: ${
-        prefs.shuffleQuiz ? 'ON' : 'OFF'
-      }`
-    );
-  };
-
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.bg }]}>
       <View style={styles.container}>
@@ -331,7 +554,10 @@ export default function JLPTMasterHomeScreen() {
           </View>
 
           <Pressable
-            onPress={() => setActiveTab(activeTab === 'settings' ? 'home' : 'settings')}
+            onPress={() => {
+              setSelectedLesson(null);
+              setActiveTab(activeTab === 'settings' ? 'home' : 'settings');
+            }}
             style={[
               styles.headerButton,
               {
@@ -351,24 +577,191 @@ export default function JLPTMasterHomeScreen() {
           </Pressable>
         </View>
 
-        {/* Main Content */}
+        {/* Main Scrollable View */}
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {activeTab === 'home' && (
+          {selectedLesson ? (
+            <>
+              <Pressable
+                onPress={() => setSelectedLesson(null)}
+                style={[
+                  styles.backBtn,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                ]}
+              >
+                <Text style={[styles.backBtnText, { color: palette.text }]}>
+                  ← Back to {prefs.level} Lessons
+                </Text>
+              </Pressable>
+
+              <Text style={[styles.pageTitle, { color: palette.text }]}>{selectedLesson.title}</Text>
+              <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
+                {selectedLesson.subtitle}
+              </Text>
+
+              {/* Lesson Sub-Sections */}
+              <View style={styles.levelRow}>
+                {(
+                  [
+                    { id: 'vocab', label: `Vocab (${selectedLesson.vocab.length})` },
+                    { id: 'grammar', label: `Grammar (${selectedLesson.grammar.length})` },
+                    { id: 'kanji', label: `Kanji (${selectedLesson.kanji.length})` },
+                    { id: 'quiz', label: `Quiz (${selectedLesson.quiz.length})` },
+                  ] as { id: 'vocab' | 'grammar' | 'kanji' | 'quiz'; label: string }[]
+                ).map((sec) => {
+                  const active = lessonSection === sec.id;
+                  return (
+                    <Pressable
+                      key={sec.id}
+                      onPress={() => setLessonSection(sec.id)}
+                      style={[
+                        styles.levelChip,
+                        {
+                          backgroundColor: active ? palette.accent : palette.cardMuted,
+                          borderColor: active ? palette.accent : palette.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.levelChipText,
+                          { color: active ? palette.accentText : palette.text },
+                        ]}
+                      >
+                        {sec.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {lessonSection === 'vocab' &&
+                selectedLesson.vocab.map((word, idx) => (
+                  <View
+                    key={`${word.jp}-${idx}`}
+                    style={[
+                      styles.card,
+                      { backgroundColor: palette.card, borderColor: palette.border },
+                    ]}
+                  >
+                    <Text style={[styles.jpLarge, { color: palette.text }]}>{word.jp}</Text>
+                    {prefs.showFurigana && (
+                      <Text style={[styles.readingText, { color: palette.accent }]}>
+                        {word.reading}
+                      </Text>
+                    )}
+                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>{word.en}</Text>
+                  </View>
+                ))}
+
+              {lessonSection === 'grammar' &&
+                selectedLesson.grammar.map((item, idx) => (
+                  <View
+                    key={`${item.pattern}-${idx}`}
+                    style={[
+                      styles.card,
+                      { backgroundColor: palette.card, borderColor: palette.border },
+                    ]}
+                  >
+                    <Text style={[styles.sectionTitle, { color: palette.text }]}>{item.pattern}</Text>
+                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                      {item.meaning}
+                    </Text>
+                    <Text style={[styles.jpMedium, { color: palette.text }]}>{item.exampleJp}</Text>
+                    {prefs.showFurigana && (
+                      <Text style={[styles.readingText, { color: palette.accent }]}>
+                        {item.exampleReading}
+                      </Text>
+                    )}
+                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                      {item.exampleEn}
+                    </Text>
+                  </View>
+                ))}
+
+              {lessonSection === 'kanji' &&
+                selectedLesson.kanji.map((k, idx) => (
+                  <View
+                    key={`${k.char}-${idx}`}
+                    style={[
+                      styles.card,
+                      { backgroundColor: palette.card, borderColor: palette.border },
+                    ]}
+                  >
+                    <Text style={[styles.kanjiChar, { color: palette.text }]}>{k.char}</Text>
+                    {prefs.showFurigana && (
+                      <Text style={[styles.readingText, { color: palette.accent }]}>{k.reading}</Text>
+                    )}
+                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>{k.meaning}</Text>
+                  </View>
+                ))}
+
+              {lessonSection === 'quiz' && (
+                <View style={{ gap: 12 }}>
+                  {selectedLesson.quiz.map((q, qIdx) => (
+                    <View
+                      key={`q-${qIdx}`}
+                      style={[
+                        styles.card,
+                        { backgroundColor: palette.card, borderColor: palette.border },
+                      ]}
+                    >
+                      <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                        {qIdx + 1}. {q.prompt}
+                      </Text>
+                      {q.options.map((opt, optIdx) => {
+                        const chosen = selectedAnswers[qIdx] === optIdx;
+                        return (
+                          <Pressable
+                            key={`opt-${optIdx}`}
+                            onPress={() =>
+                              setSelectedAnswers((prev) => ({ ...prev, [qIdx]: optIdx }))
+                            }
+                            style={[
+                              styles.quizOption,
+                              {
+                                backgroundColor: chosen ? palette.glassPill : palette.cardMuted,
+                                borderColor: chosen ? palette.accent : palette.border,
+                              },
+                            ]}
+                          >
+                            <Text style={[styles.quizOptionText, { color: palette.text }]}>
+                              {opt}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ))}
+
+                  <Pressable
+                    onPress={() => handleSubmitQuiz(selectedLesson)}
+                    style={[styles.primaryBtn, { backgroundColor: palette.accent }]}
+                  >
+                    <Text style={[styles.primaryBtnText, { color: palette.accentText }]}>
+                      Submit Quiz & Check Unlock
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </>
+          ) : activeTab === 'home' ? (
             <>
               <Text style={[styles.pageTitle, { color: palette.text }]}>JLPTMaster Home</Text>
               <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                Pick your JLPT level, jump into lessons, or customize appearance and OTA updates.
+                Pick your JLPT level, open lessons to study, or manage appearance and OTA updates.
               </Text>
 
-              {/* Level Picker */}
-              <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-                <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                  Choose JLPT Level
-                </Text>
+              <View
+                style={[
+                  styles.card,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                ]}
+              >
+                <Text style={[styles.sectionTitle, { color: palette.text }]}>Choose JLPT Level</Text>
                 <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
                   Active level: {prefs.level}
                 </Text>
@@ -402,8 +795,12 @@ export default function JLPTMasterHomeScreen() {
                 </View>
               </View>
 
-              {/* Quick Actions */}
-              <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+              <View
+                style={[
+                  styles.card,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                ]}
+              >
                 <Text style={[styles.sectionTitle, { color: palette.text }]}>Quick Actions</Text>
                 <View style={styles.actionRow}>
                   <Pressable
@@ -431,26 +828,35 @@ export default function JLPTMasterHomeScreen() {
                 <Text style={[styles.statusFootnote, { color: palette.subtext }]}>{otaStatus}</Text>
               </View>
 
-              {/* Preview of Selected Level Lessons */}
               <Text style={[styles.sectionHeading, { color: palette.text }]}>
                 {prefs.level} Curriculum Preview
               </Text>
               {lessons.slice(0, 3).map((lesson) => (
                 <Pressable
                   key={lesson.id}
-                  onPress={() => handleLessonPress(lesson)}
+                  onPress={() => openLesson(lesson)}
                   style={[
                     styles.lessonCard,
                     {
                       backgroundColor: palette.card,
                       borderColor: palette.border,
-                      opacity: lesson.unlocked ? 1 : 0.78,
+                      opacity: lesson.unlocked ? 1 : 0.75,
                     },
                   ]}
                 >
-                  <View style={[styles.lessonNumber, { backgroundColor: palette.accent }]}>
-                    <Text style={[styles.lessonNumberText, { color: palette.accentText }]}>
-                      {lesson.id}
+                  <View
+                    style={[
+                      styles.lessonNumber,
+                      { backgroundColor: lesson.unlocked ? palette.accent : palette.cardMuted },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.lessonNumberText,
+                        { color: lesson.unlocked ? palette.accentText : palette.subtext },
+                      ]}
+                    >
+                      {lesson.unlocked ? lesson.id : '🔒'}
                     </Text>
                   </View>
                   <View style={styles.lessonBody}>
@@ -465,15 +871,13 @@ export default function JLPTMasterHomeScreen() {
                 </Pressable>
               ))}
             </>
-          )}
-
-          {activeTab === 'lessons' && (
+          ) : activeTab === 'lessons' ? (
             <>
               <Text style={[styles.pageTitle, { color: palette.text }]}>
                 {prefs.level} Lesson Curriculum
               </Text>
               <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                Pass each shuffled quiz (75%+) to unlock the next lesson.
+                Tap an unlocked lesson to read vocabulary, grammar, kanji, and take the quiz.
               </Text>
 
               <View style={styles.levelRow}>
@@ -507,22 +911,20 @@ export default function JLPTMasterHomeScreen() {
               {lessons.map((lesson) => (
                 <Pressable
                   key={lesson.id}
-                  onPress={() => handleLessonPress(lesson)}
+                  onPress={() => openLesson(lesson)}
                   style={[
                     styles.lessonCard,
                     {
                       backgroundColor: palette.card,
                       borderColor: palette.border,
-                      opacity: lesson.unlocked ? 1 : 0.78,
+                      opacity: lesson.unlocked ? 1 : 0.75,
                     },
                   ]}
                 >
                   <View
                     style={[
                       styles.lessonNumber,
-                      {
-                        backgroundColor: lesson.unlocked ? palette.accent : palette.cardMuted,
-                      },
+                      { backgroundColor: lesson.unlocked ? palette.accent : palette.cardMuted },
                     ]}
                   >
                     <Text
@@ -546,9 +948,7 @@ export default function JLPTMasterHomeScreen() {
                 </Pressable>
               ))}
             </>
-          )}
-
-          {activeTab === 'settings' && (
+          ) : (
             <>
               <Text style={[styles.pageTitle, { color: palette.text }]}>
                 Appearance & OTA Settings
@@ -557,8 +957,12 @@ export default function JLPTMasterHomeScreen() {
                 Customize how JLPTMaster looks and check over-the-air updates.
               </Text>
 
-              {/* Appearance Theme */}
-              <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+              <View
+                style={[
+                  styles.card,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                ]}
+              >
                 <Text style={[styles.sectionTitle, { color: palette.text }]}>Appearance Theme</Text>
                 <View style={styles.themeRow}>
                   {(
@@ -595,15 +999,19 @@ export default function JLPTMasterHomeScreen() {
                 </View>
               </View>
 
-              {/* Study Preferences */}
-              <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+              <View
+                style={[
+                  styles.card,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                ]}
+              >
                 <Text style={[styles.sectionTitle, { color: palette.text }]}>Study Preferences</Text>
 
                 <View style={styles.switchRow}>
                   <View style={styles.switchLabelWrap}>
                     <Text style={[styles.switchTitle, { color: palette.text }]}>Show Furigana</Text>
                     <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                      Display reading hints above kanji
+                      Display reading hints above kanji & vocab
                     </Text>
                   </View>
                   <Switch
@@ -612,9 +1020,17 @@ export default function JLPTMasterHomeScreen() {
                   />
                 </View>
 
-                <View style={[styles.switchRow, styles.switchRowDivider, { borderTopColor: palette.border }]}>
+                <View
+                  style={[
+                    styles.switchRow,
+                    styles.switchRowDivider,
+                    { borderTopColor: palette.border },
+                  ]}
+                >
                   <View style={styles.switchLabelWrap}>
-                    <Text style={[styles.switchTitle, { color: palette.text }]}>Shuffle Quiz Choices</Text>
+                    <Text style={[styles.switchTitle, { color: palette.text }]}>
+                      Shuffle Quiz Choices
+                    </Text>
                     <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
                       Randomize answer order during drills
                     </Text>
@@ -626,9 +1042,15 @@ export default function JLPTMasterHomeScreen() {
                 </View>
               </View>
 
-              {/* OTA Update Controls */}
-              <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-                <Text style={[styles.sectionTitle, { color: palette.text }]}>Over-the-Air (OTA) Updates</Text>
+              <View
+                style={[
+                  styles.card,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                ]}
+              >
+                <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                  Over-the-Air (OTA) Updates
+                </Text>
                 <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
                   Runtime: {Updates.runtimeVersion ?? 'none'} · Enabled: {String(Updates.isEnabled)}
                 </Text>
@@ -662,11 +1084,14 @@ export default function JLPTMasterHomeScreen() {
           )}
         </ScrollView>
 
-        {/* Bottom Navigation Bar */}
+        {/* Floating Liquid / Tinted Glass Deck */}
         <View
           style={[
-            styles.bottomNav,
-            { backgroundColor: palette.navBg, borderTopColor: palette.border },
+            styles.floatingGlassDeck,
+            {
+              backgroundColor: palette.glassBg,
+              borderColor: palette.glassBorder,
+            },
           ]}
         >
           {(
@@ -676,14 +1101,21 @@ export default function JLPTMasterHomeScreen() {
               { key: 'settings', label: 'Settings' },
             ] as { key: ActiveTab; label: string }[]
           ).map((tab) => {
-            const focused = activeTab === tab.key;
+            const focused = activeTab === tab.key && !selectedLesson;
             return (
               <Pressable
                 key={tab.key}
-                onPress={() => setActiveTab(tab.key)}
+                onPress={() => {
+                  setSelectedLesson(null);
+                  setActiveTab(tab.key);
+                }}
                 style={[
-                  styles.navItem,
-                  focused && { backgroundColor: palette.cardMuted },
+                  styles.glassNavPill,
+                  focused && {
+                    backgroundColor: palette.glassPill,
+                    borderColor: palette.accent,
+                    borderWidth: 1,
+                  },
                 ]}
               >
                 <Text
@@ -733,7 +1165,7 @@ const styles = StyleSheet.create({
   headerButton: {
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
   },
   headerButtonText: {
@@ -745,8 +1177,19 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 28,
+    paddingBottom: 108,
     gap: 12,
+  },
+  backBtn: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  backBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   pageTitle: {
     fontSize: 28,
@@ -763,10 +1206,10 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   card: {
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     padding: 14,
-    gap: 10,
+    gap: 8,
   },
   sectionTitle: {
     fontSize: 16,
@@ -774,6 +1217,34 @@ const styles = StyleSheet.create({
   },
   cardMutedText: {
     fontSize: 13,
+    lineHeight: 18,
+  },
+  jpLarge: {
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  jpMedium: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  kanjiChar: {
+    fontSize: 32,
+    fontWeight: '800',
+  },
+  readingText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  quizOption: {
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 4,
+  },
+  quizOptionText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   levelRow: {
     flexDirection: 'row',
@@ -783,7 +1254,7 @@ const styles = StyleSheet.create({
   levelChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
   },
   levelChipText: {
@@ -798,7 +1269,7 @@ const styles = StyleSheet.create({
   themeChip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
   },
   themeChipText: {
@@ -814,7 +1285,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    borderRadius: 12,
+    borderRadius: 14,
     alignItems: 'center',
   },
   primaryBtnText: {
@@ -824,7 +1295,7 @@ const styles = StyleSheet.create({
   secondaryBtn: {
     paddingVertical: 12,
     paddingHorizontal: 14,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center',
   },
@@ -857,7 +1328,7 @@ const styles = StyleSheet.create({
   lessonCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     padding: 14,
     gap: 12,
@@ -890,17 +1361,26 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 2,
   },
-  bottomNav: {
+  floatingGlassDeck: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 16,
     flexDirection: 'row',
-    borderTopWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: 26,
+    borderWidth: 1,
+    padding: 6,
     gap: 6,
+    shadowColor: '#020617',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.28,
+    shadowRadius: 18,
+    elevation: 8,
   },
-  navItem: {
+  glassNavPill: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 12,
+    paddingVertical: 11,
+    borderRadius: 20,
     alignItems: 'center',
   },
   navLabel: {
