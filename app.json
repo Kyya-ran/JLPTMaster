@@ -4,11 +4,11 @@
     "slug": "JLPTMaster",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images//jlpt-logo.png",
+    "icon": "./assets/images/jlpt-logo.png",
     "scheme": "jlptmaster",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/jlpt-logo.png"
     },
     "android": {
       "adaptiveIcon": {
