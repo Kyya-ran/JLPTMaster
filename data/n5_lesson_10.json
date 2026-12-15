@@ -1,0 +1,67 @@
+{
+  "lessonId": "JLPT N5 • LESSON 10",
+  "title": "Existence (あります / います) & Position Words",
+  "vocabulary": [
+    { "id": "v10_01", "word": "います", "futureKanjiRef": "（かな）", "meaning": "To exist / be (people & animals)", "bn": "থাকা (জীবন্ত প্রাণী বা মানুষ)", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f9d1.png", "visualCue": "Person or animal present", "example": { "jp": "あそこに さとうさんが います。", "en": "Mr./Ms. Sato is over there.", "bn": "ওখানে সাতো-সান আছেন।" } },
+    { "id": "v10_02", "word": "あります", "futureKanjiRef": "（かな）", "meaning": "To exist / be (non-living things)", "bn": "থাকা (বস্তু বা স্থান)", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4da.png", "visualCue": "Object or building present", "example": { "jp": "つくえの うえに ほんが あります。", "en": "There is a book on top of the desk.", "bn": "টেবিলের উপরে বই আছে।" } },
+    { "id": "v10_03", "word": "おとこのひと", "futureKanjiRef": "男の人", "meaning": "Man", "bn": "পুরুষ / মানুষ", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f468.png", "visualCue": "Adult man", "example": { "jp": "あそこに おとこのひとが います。", "en": "There is a man over there.", "bn": "ওখানে একজন পুরুষ আছেন।" } },
+    { "id": "v10_04", "word": "おんなのひと", "futureKanjiRef": "女の人", "meaning": "Woman", "bn": "মহিলা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f469.png", "visualCue": "Adult woman", "example": { "jp": "へやに おんなのひとが います。", "en": "There is a woman in the room.", "bn": "ঘরে একজন মহিলা আছেন।" } },
+    { "id": "v10_05", "word": "いぬ", "futureKanjiRef": "犬", "meaning": "Dog", "bn": "কুকুর", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f436.png", "visualCue": "Dog", "example": { "jp": "にわに いぬが います。", "en": "There is a dog in the yard.", "bn": "উঠানে একটি কুকুর আছে।" } },
+    { "id": "v10_06", "word": "ねこ", "futureKanjiRef": "猫", "meaning": "Cat", "bn": "বিড়াল", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f431.png", "visualCue": "Cat", "example": { "jp": "いすの したに ねこが います。", "en": "There is a cat under the chair.", "bn": "চেয়ারের নিচে একটি বিড়াল আছে।" } },
+    { "id": "v10_07", "word": "うえ", "futureKanjiRef": "上", "meaning": "On / above / over", "bn": "উপরে", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2b06.png", "visualCue": "Above or on top", "example": { "jp": "はこの うえに かぎが あります。", "en": "There is a key on top of the box.", "bn": "বাক্সের উপরে একটি চাবি আছে।" } },
+    { "id": "v10_08", "word": "した", "futureKanjiRef": "下", "meaning": "Under / below", "bn": "নিচে", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2b07.png", "visualCue": "Below or under", "example": { "jp": "つくえの したに かばんが あります。", "en": "There is a bag under the desk.", "bn": "টেবিলের নিচে একটি ব্যাগ আছে।" } },
+    { "id": "v10_09", "word": "なか", "futureKanjiRef": "中", "meaning": "Inside / in", "bn": "ভেতরে", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4e6.png", "visualCue": "Inside a box or room", "example": { "jp": "かばんの なかに ほんが あります。", "en": "There is a book inside the bag.", "bn": "ব্যাগের ভেতরে বই আছে।" } },
+    { "id": "v10_10", "word": "そと", "futureKanjiRef": "外", "meaning": "Outside", "bn": "বাইরে", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3e0.png", "visualCue": "Outside a building", "example": { "jp": "そとに だれが いますか。", "en": "Who is outside?", "bn": "বাইরে কে আছেন?" } },
+    { "id": "v10_11", "word": "となり", "futureKanjiRef": "隣", "meaning": "Next to / next door", "bn": "পাশে / সংলগ্ন", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2194.png", "visualCue": "Next to / adjacent", "example": { "jp": "ぎんこうの となりに ゆうびんきょくが あります。", "en": "There is a post office next to the bank.", "bn": "ব্যাংকের পাশে একটি ডাকঘর আছে।" } },
+    { "id": "v10_12", "word": "あいだ", "futureKanjiRef": "間", "meaning": "Between / among", "bn": "মাঝে / মধ্যখানে", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4cd.png", "visualCue": "Between two items", "example": { "jp": "いぬと ねこの あいだに ひとが います。", "en": "There is a person between the dog and the cat.", "bn": "কুকুর ও বিড়ালের মাঝে একজন মানুষ আছেন।" } }
+  ],
+  "grammar": [
+    {
+      "id": "l10-g1",
+      "pattern": "[Place] に [Thing] があります / [Living Thing] が います",
+      "meaning": "States what exists in a place: あります for non-living things, います for living things.",
+      "bn": "কোনো স্থানে কী আছে তা বোঝাতে জীবহীন বস্তুর জন্য 'あります' এবং জীবিত প্রাণীর জন্য 'います' ব্যবহৃত হয়।",
+      "explanation": "Place is marked with に, and the existing noun is marked with が.",
+      "exampleJp": "へやに ねこが います。",
+      "exampleEn": "There is a cat in the room."
+    },
+    {
+      "id": "l10-g2",
+      "pattern": "[Thing / Person] は [Place] に あります / います",
+      "meaning": "Makes the existing thing or person the topic and states where it is located.",
+      "bn": "যে বস্তু বা ব্যক্তি আছে তাকে বিষয় (topic) বানিয়ে তার অবস্থান বোঝাতে ব্যবহৃত হয়।",
+      "explanation": "Use は after the topic noun, then [Place] に, followed by あります or います.",
+      "exampleJp": "ねこは へやに います。",
+      "exampleEn": "The cat is in the room."
+    },
+    {
+      "id": "l10-g3",
+      "pattern": "[Noun A] の [Position] (うえ・した・なか・となり・あいだ)",
+      "meaning": "Specifies spatial position relative to Noun A.",
+      "bn": "কোনো বস্তুর সাপেক্ষে অবস্থান বোঝাতে 'の' দিয়ে স্থানবাচক শব্দ যুক্ত হয়।",
+      "explanation": "Position nouns like うえ, した, なか, and となり attach after [Noun A] の.",
+      "exampleJp": "つくえの うえに とけいが あります。",
+      "exampleEn": "There is a clock on top of the desk."
+    },
+    {
+      "id": "l10-g4",
+      "pattern": "[Noun A] や [Noun B] [など]",
+      "meaning": "Lists examples non-exhaustively ('A, B, and so on').",
+      "bn": "কয়েকটি উদাহরণ দিতে ('এবং আরও অনেক কিছু' অর্থে) 'や' এবং 'など' ব্যবহৃত হয়।",
+      "explanation": "や connects representative examples without implying the list is complete; など often follows the last item.",
+      "exampleJp": "はこの なかに ほんや ノートなどが あります。",
+      "exampleEn": "There are books, notebooks, and so on inside the box."
+    }
+  ],
+  "kanji": [
+    { "char": "上", "meaning": "Above / up", "bn": "উপরে", "strokes": 3, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2b06.png", "visualOrigin": "Line above a base line", "kunyomi": ["うえ", "あ.がる"], "onyomi": ["ジョウ", "ショウ"] },
+    { "char": "下", "meaning": "Below / down", "bn": "নিচে", "strokes": 3, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2b07.png", "visualOrigin": "Line below a base line", "kunyomi": ["した", "くだ.る"], "onyomi": ["カ", "ゲ"] },
+    { "char": "中", "meaning": "Inside / middle", "bn": "ভেতরে / মাঝখানে", "strokes": 4, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4e6.png", "visualOrigin": "Center line passing through a box", "kunyomi": ["なか"], "onyomi": ["チュウ"] },
+    { "char": "前", "meaning": "Before / front", "bn": "সামনে / আগে", "strokes": 9, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/27a1.png", "visualOrigin": "Boat/vessel moving forward", "kunyomi": ["まえ"], "onyomi": ["ゼン"] }
+  ],
+  "quiz": [
+    { "id": "l10-q1", "question": "Which verb is used for a person or dog in 「にわに いぬ＿います」?", "options": ["が", "を", "に", "へ"], "answerIndex": 0, "explanation": "In [Place] に [Living Thing] が います, が marks the existing subject (いぬ)." },
+    { "id": "l10-q2", "question": "Which word means 'inside'?", "options": ["なか", "そと", "となり", "した"], "answerIndex": 0, "explanation": "なか (naka) means inside." },
+    { "id": "l10-q3", "question": "Which particle lists non-exhaustive examples like 'books, notebooks, etc.'?", "options": ["や", "と", "から", "まで"], "answerIndex": 0, "explanation": "や lists representative items non-exhaustively." }
+  ]
+}

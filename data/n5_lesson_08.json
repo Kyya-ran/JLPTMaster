@@ -1,0 +1,67 @@
+{
+  "lessonId": "JLPT N5 • LESSON 8",
+  "title": "I-Adjectives & Na-Adjectives + Contrast (が)",
+  "vocabulary": [
+    { "id": "v8_01", "word": "きれい", "futureKanjiRef": "綺麗", "meaning": "Pretty / clean / tidy", "bn": "সুন্দর / পরিষ্কার", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2728.png", "visualCue": "Clean or pretty scene", "example": { "jp": "このへやは きれいです。", "en": "This room is clean/pretty.", "bn": "এই ঘরটি পরিষ্কার/সুন্দর।" } },
+    { "id": "v8_02", "word": "しずか", "futureKanjiRef": "静か", "meaning": "Quiet / calm", "bn": "শান্ত / নিরিবিলি", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f333.png", "visualCue": "Calm, quiet place", "example": { "jp": "しずかな まちですね。", "en": "It's a quiet town, isn't it?", "bn": "এটি একটি শান্ত শহর, তাই না?" } },
+    { "id": "v8_03", "word": "にぎやか", "futureKanjiRef": "賑やか", "meaning": "Lively / bustling", "bn": "কোলাহলপূর্ণ / প্রাণবন্ত", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f306.png", "visualCue": "Bustling city evening", "example": { "jp": "とうきょうは にぎやかです。", "en": "Tokyo is lively.", "bn": "টোকিও প্রাণবন্ত।" } },
+    { "id": "v8_04", "word": "ゆうめい", "futureKanjiRef": "有名", "meaning": "Famous", "bn": "বিখ্যাত", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f5fb.png", "visualCue": "Famous mountain landmark", "example": { "jp": "ふじさんは ゆうめいです。", "en": "Mt. Fuji is famous.", "bn": "মাউন্ট ফুজি বিখ্যাত।" } },
+    { "id": "v8_05", "word": "しんせつ", "futureKanjiRef": "親切", "meaning": "Kind / friendly", "bn": "দয়ালু / সদয়", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f496.png", "visualCue": "Kindness and warmth", "example": { "jp": "あのせんせいは しんせつです。", "en": "That teacher is kind.", "bn": "ওই শিক্ষক দয়ালু।" } },
+    { "id": "v8_06", "word": "げんき", "futureKanjiRef": "元気", "meaning": "Healthy / energetic / well", "bn": "সুস্থ / প্রাণবন্ত", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4aa.png", "visualCue": "Energetic / healthy", "example": { "jp": "かぞくは げんきですか。", "en": "Is your family well?", "bn": "আপনার পরিবার কি সুস্থ আছেন?" } },
+    { "id": "v8_07", "word": "おおきい", "futureKanjiRef": "大きい", "meaning": "Big / large", "bn": "বড়", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f418.png", "visualCue": "Large size", "example": { "jp": "おおきい くるまですね。", "en": "That is a big car.", "bn": "ওটা একটি বড় গাড়ি।" } },
+    { "id": "v8_08", "word": "ちいさい", "futureKanjiRef": "小さい", "meaning": "Small / little", "bn": "ছোট", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f42d.png", "visualCue": "Small size", "example": { "jp": "ちいさい かばんです。", "en": "It is a small bag.", "bn": "এটি একটি ছোট ব্যাগ।" } },
+    { "id": "v8_09", "word": "あたらしい", "futureKanjiRef": "新しい", "meaning": "New", "bn": "নতুন", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f195.png", "visualCue": "New item badge", "example": { "jp": "あたらしい じしょを かいました。", "en": "I bought a new dictionary.", "bn": "আমি একটি নতুন অভিধান কিনেছি।" } },
+    { "id": "v8_10", "word": "ふるい", "futureKanjiRef": "古い", "meaning": "Old (for things)", "bn": "পুরানো", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3da.png", "visualCue": "Old building", "example": { "jp": "ふるい ほんですね。", "en": "That's an old book.", "bn": "ওটা একটি পুরানো বই।" } },
+    { "id": "v8_11", "word": "たかい", "futureKanjiRef": "高い", "meaning": "Expensive / high / tall", "bn": "দামি / উঁচু", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3e2.png", "visualCue": "Tall building or high price", "example": { "jp": "このとけいは たかいです。", "en": "This watch is expensive.", "bn": "এই ঘড়িটি দামি।" } },
+    { "id": "v8_12", "word": "おもしろい", "futureKanjiRef": "面白い", "meaning": "Interesting / fun", "bn": "মজার / আকর্ষণীয়", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4a1.png", "visualCue": "Interesting idea or book", "example": { "jp": "にほんごは おもしろいです。", "en": "Japanese is interesting.", "bn": "জাপানি ভাষা মজার।" } }
+  ],
+  "grammar": [
+    {
+      "id": "l8-g1",
+      "pattern": "[Adj-い] + [Noun]",
+      "meaning": "Modifies a noun directly with an い-adjective.",
+      "bn": "い-বিশেষণ সরাসরি বিশেষ্যের (noun) আগে বসে তা বর্ণনা করে।",
+      "explanation": "Keep the final い of an い-adjective when placing it directly before a noun (e.g., あたらしい ほん).",
+      "exampleJp": "あたらしい ほんを よみます。",
+      "exampleEn": "I read a new book."
+    },
+    {
+      "id": "l8-g2",
+      "pattern": "[Adj-な] + な + [Noun]",
+      "meaning": "Connects a な-adjective to a following noun using な.",
+      "bn": "না-বিশেষণ বিশেষ্যের আগে বসলে মাঝে 'な' যুক্ত হয়।",
+      "explanation": "Insert な between a な-adjective stem and the modified noun (e.g., しずかな まち).",
+      "exampleJp": "しずかな まちに すんでいます。",
+      "exampleEn": "I live in a quiet town."
+    },
+    {
+      "id": "l8-g3",
+      "pattern": "[Adj-い → くないです] / [Adj-な → じゃありません]",
+      "meaning": "Forms polite negatives for い-adjectives and な-adjectives.",
+      "bn": "い-বিশেষণ ও না-বিশেষণের নতিবাচক রূপ তৈরি করে।",
+      "explanation": "For い-adjectives, replace final い with くないです (いい becomes よくないです). For な-adjectives, use じゃありません (or ではありません).",
+      "exampleJp": "このへやは ひろくないです。",
+      "exampleEn": "This room is not spacious."
+    },
+    {
+      "id": "l8-g4",
+      "pattern": "[Clause 1] が、[Clause 2]",
+      "meaning": "Joins two clauses with a contrasting 'but' nuance.",
+      "bn": "দুটি বাক্যাংশের মধ্যে বৈপরীত্য ('কিন্তু') বোঝাতে ব্যবহৃত হয়।",
+      "explanation": "Place が at the end of the first clause when introducing a contrasting statement in the second clause.",
+      "exampleJp": "このみせは やすいですが、 おいしくないです。",
+      "exampleEn": "This shop is cheap, but the food is not tasty."
+    }
+  ],
+  "kanji": [
+    { "char": "大", "meaning": "Big", "bn": "বড়", "strokes": 3, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f418.png", "visualOrigin": "Person standing with arms stretched wide", "kunyomi": ["おお.きい"], "onyomi": ["ダイ", "タイ"] },
+    { "char": "新", "meaning": "New", "bn": "নতুন", "strokes": 13, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f195.png", "visualOrigin": "Standing tree/wood + axe", "kunyomi": ["あたら.しい"], "onyomi": ["シン"] },
+    { "char": "古", "meaning": "Old", "bn": "পুরানো", "strokes": 5, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3da.png", "visualOrigin": "Ten (十) generations + mouth (口)", "kunyomi": ["ふる.い"], "onyomi": ["コ"] },
+    { "char": "名", "meaning": "Name / fame", "bn": "নাম / খ্যাতি", "strokes": 6, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3f7.png", "visualOrigin": "Evening (夕) + mouth (口) calling out names", "kunyomi": ["な"], "onyomi": ["メイ", "ミョウ"] }
+  ],
+  "quiz": [
+    { "id": "l8-q1", "question": "How do you say 'a quiet town' using しずか?", "options": ["しずかな まち", "しずかい まち", "しずか まち", "しずかの まち"], "answerIndex": 0, "explanation": "しずか is a な-adjective, so it takes な before まち: しずかな まち." },
+    { "id": "l8-q2", "question": "What is the polite negative of 「あたらしい」?", "options": ["あたらしくないです", "あたらしいじゃありません", "あたらしかったです", "あたらしくありません"], "answerIndex": 0, "explanation": "Drop い from あたらしい and add くないです: あたらしくないです." },
+    { "id": "l8-q3", "question": "Which particle means 'but' between two clauses?", "options": ["が", "から", "も", "で"], "answerIndex": 0, "explanation": "が connects contrasting clauses ('but')." }
+  ]
+}

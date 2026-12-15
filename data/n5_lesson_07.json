@@ -1,0 +1,67 @@
+{
+  "lessonId": "JLPT N5 • LESSON 7",
+  "title": "Means & Tools (で), Giving & Receiving",
+  "vocabulary": [
+    { "id": "v7_01", "word": "きります", "futureKanjiRef": "切ります", "meaning": "To cut", "bn": "কাটা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2702.png", "visualCue": "Cutting with scissors", "example": { "jp": "はさみで かみを きります。", "en": "I cut paper with scissors.", "bn": "আমি কাঁচি দিয়ে কাগজ কাটি।" } },
+    { "id": "v7_02", "word": "おくります", "futureKanjiRef": "送ります", "meaning": "To send", "bn": "পাঠানো", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4e6.png", "visualCue": "Sending a parcel or letter", "example": { "jp": "くにへ にもつを おくります。", "en": "I send a parcel to my country.", "bn": "আমি আমার দেশে পার্সেল পাঠাই।" } },
+    { "id": "v7_03", "word": "あげます", "futureKanjiRef": "上げます", "meaning": "To give", "bn": "দেওয়া", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f381.png", "visualCue": "Giving a gift or flowers", "example": { "jp": "ともだちに はなを あげました。", "en": "I gave flowers to a friend.", "bn": "আমি বন্ধুকে ফুল দিয়েছিলাম।" } },
+    { "id": "v7_04", "word": "もらいます", "futureKanjiRef": "貰います", "meaning": "To receive", "bn": "পাওয়া / গ্রহণ করা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4ec.png", "visualCue": "Receiving a letter or gift", "example": { "jp": "せんせいから ほんを もらいました。", "en": "I received a book from the teacher.", "bn": "আমি শিক্ষকের কাছ থেকে বই পেয়েছিলাম।" } },
+    { "id": "v7_05", "word": "かします", "futureKanjiRef": "貸します", "meaning": "To lend", "bn": "ধার দেওয়া", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f302.png", "visualCue": "Lending an umbrella", "example": { "jp": "わたしに かさを かしてください。", "en": "Please lend me an umbrella.", "bn": "দয়া করে আমাকে একটি ছাতা ধার দিন।" } },
+    { "id": "v7_06", "word": "かります", "futureKanjiRef": "借ります", "meaning": "To borrow", "bn": "ধার নেওয়া", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4da.png", "visualCue": "Borrowing books", "example": { "jp": "としょかんで ほんを かります。", "en": "I borrow a book at the library.", "bn": "আমি লাইব্রেরি থেকে বই ধার নিই।" } },
+    { "id": "v7_07", "word": "おしえます", "futureKanjiRef": "教えます", "meaning": "To teach / tell", "bn": "শেখানো / জানানো", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4dd.png", "visualCue": "Teaching or explaining", "example": { "jp": "にほんごを おしえます。", "en": "I teach Japanese.", "bn": "আমি জাপানি শেখাই।" } },
+    { "id": "v7_08", "word": "ならいます", "futureKanjiRef": "習います", "meaning": "To learn", "bn": "শেখা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f393.png", "visualCue": "Learning a language or skill", "example": { "jp": "先生に にほんごを ならいます。", "en": "I learn Japanese from a teacher.", "bn": "আমি শিক্ষকের কাছ থেকে জাপানি শিখি।" } },
+    { "id": "v7_09", "word": "て", "futureKanjiRef": "手", "meaning": "Hand / arm", "bn": "হাত", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/270b.png", "visualCue": "Raised hand", "example": { "jp": "てで たべます。", "en": "I eat with my hand.", "bn": "আমি হাত দিয়ে খাই।" } },
+    { "id": "v7_10", "word": "はし", "futureKanjiRef": "箸", "meaning": "Chopsticks", "bn": "চপস্টিক", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f962.png", "visualCue": "Pair of chopsticks", "example": { "jp": "はしで ごはんを たべます。", "en": "I eat rice with chopsticks.", "bn": "আমি চপস্টিক দিয়ে ভাত খাই।" } },
+    { "id": "v7_11", "word": "てがみ", "futureKanjiRef": "手紙", "meaning": "Letter", "bn": "চিঠি", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2709.png", "visualCue": "Envelope / letter", "example": { "jp": "にほんごで てがみを かきます。", "en": "I write a letter in Japanese.", "bn": "আমি জাপানিতে চিঠি লিখি।" } },
+    { "id": "v7_12", "word": "もう", "futureKanjiRef": "（かな）", "meaning": "Already", "bn": "ইতিমধ্যে", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2705.png", "visualCue": "Completed action", "example": { "jp": "もう しゅくだいを しましたか。", "en": "Have you done your homework already?", "bn": "আপনি কি ইতিমধ্যে বাড়ির কাজ করেছেন?" } }
+  ],
+  "grammar": [
+    {
+      "id": "l7-g1",
+      "pattern": "[Tool / Language] で [Verb]",
+      "meaning": "Expresses the means, tool, or language used to perform an action.",
+      "bn": "কোনো কাজ করার মাধ্যম, যন্ত্র বা ভাষা বোঝাতে ব্যবহৃত হয়।",
+      "explanation": "で after a tool (はし, はさみ) or language (にほんご, えいご) indicates what is used to carry out the verb.",
+      "exampleJp": "はしで たべます。",
+      "exampleEn": "I eat with chopsticks."
+    },
+    {
+      "id": "l7-g2",
+      "pattern": "[Person] に [Thing] を あげます",
+      "meaning": "Indicates giving something to another person.",
+      "bn": "কাউকে কিছু দেওয়া বোঝাতে ব্যবহৃত হয়।",
+      "explanation": "The recipient is marked with に, and the item given is marked with を.",
+      "exampleJp": "ともだちに プレゼントを あげました。",
+      "exampleEn": "I gave a present to my friend."
+    },
+    {
+      "id": "l7-g3",
+      "pattern": "[Person / Place] に / から [Thing] を もらいます",
+      "meaning": "Indicates receiving something from someone or an institution.",
+      "bn": "কারও বা কোনো প্রতিষ্ঠানের কাছ থেকে কিছু পাওয়া বোঝাতে ব্যবহৃত হয়।",
+      "explanation": "Both に and から can mark the giver/source with もらいます; から is especially common with places or institutions.",
+      "exampleJp": "せんせいから ほんを もらいました。",
+      "exampleEn": "I received a book from the teacher."
+    },
+    {
+      "id": "l7-g4",
+      "pattern": "もう [Verb-ました]",
+      "meaning": "Means 'already' (completed action); negative reply uses まだ 〜ていません.",
+      "bn": "কাজ শেষ হয়ে গেছে বোঝাতে 'ইতিমধ্যে' অর্থে ব্যবহৃত হয়।",
+      "explanation": "もう before a past polite verb asks or states that an action is already finished.",
+      "exampleJp": "もう てがみを おくりましたか。",
+      "exampleEn": "Have you sent the letter already?"
+    }
+  ],
+  "kanji": [
+    { "char": "切", "meaning": "Cut", "bn": "কাটা", "strokes": 4, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2702.png", "visualOrigin": "Seven (七) + knife/sword (刀)", "kunyomi": ["き.る"], "onyomi": ["セツ", "サイ"] },
+    { "char": "手", "meaning": "Hand", "bn": "হাত", "strokes": 4, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/270b.png", "visualOrigin": "Fingers and palm", "kunyomi": ["て"], "onyomi": ["シュ"] },
+    { "char": "紙", "meaning": "Paper", "bn": "কাগজ", "strokes": 10, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4c4.png", "visualOrigin": "Thread/silk (糸) + clan/base (氏)", "kunyomi": ["かみ"], "onyomi": ["シ"] },
+    { "char": "習", "meaning": "Learn", "bn": "শেখা", "strokes": 11, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f393.png", "visualOrigin": "Wings/feathers (羽) + white (白)", "kunyomi": ["なら.う"], "onyomi": ["シュウ"] }
+  ],
+  "quiz": [
+    { "id": "l7-q1", "question": "Which particle marks the tool in 「はさみ＿かみをきります」?", "options": ["で", "に", "を", "へ"], "answerIndex": 0, "explanation": "で marks the instrument/tool (はさみ = scissors) used to cut." },
+    { "id": "l7-q2", "question": "Which verb means 'to receive'?", "options": ["あげます", "もらいます", "かします", "おくります"], "answerIndex": 1, "explanation": "もらいます means to receive; あげます means to give." },
+    { "id": "l7-q3", "question": "What does 「もう」 mean in 「もう たべましたか」?", "options": ["Already", "Always", "Never", "Tomorrow"], "answerIndex": 0, "explanation": "もう asks or states whether an action has 'already' taken place." }
+  ]
+}

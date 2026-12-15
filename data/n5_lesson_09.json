@@ -1,0 +1,67 @@
+{
+  "lessonId": "JLPT N5 • LESSON 9",
+  "title": "Likes & Skills (が), Understanding & Reasons (から)",
+  "vocabulary": [
+    { "id": "v9_01", "word": "わかります", "futureKanjiRef": "分かります", "meaning": "To understand", "bn": "বোঝা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4a1.png", "visualCue": "Understanding a concept", "example": { "jp": "にほんごが すこし わかります。", "en": "I understand Japanese a little.", "bn": "আমি জাপানি সামান্য বুঝি।" } },
+    { "id": "v9_02", "word": "あります", "futureKanjiRef": "（かな）", "meaning": "To have (possessions/plans)", "bn": "থাকা (মালিকানা বা পরিকল্পনা)", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4c5.png", "visualCue": "Having time or a schedule", "example": { "jp": "きょう ようじが あります。", "en": "I have an errand/business today.", "bn": "আজ আমার জরুরি কাজ আছে।" } },
+    { "id": "v9_03", "word": "すき", "futureKanjiRef": "好き", "meaning": "To like / favorite", "bn": "পছন্দ করা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2764.png", "visualCue": "Liking something", "example": { "jp": "わたしは おんがくが すきです。", "en": "I like music.", "bn": "আমি গান পছন্দ করি।" } },
+    { "id": "v9_04", "word": "きらい", "futureKanjiRef": "嫌い", "meaning": "To dislike", "bn": "অপছন্দ করা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f612.png", "visualCue": "Disliking something", "example": { "jp": "わたしは からの りょうりが きらいです。", "en": "I dislike spicy food.", "bn": "আমি ঝাল খাবার অপছন্দ করি।" } },
+    { "id": "v9_05", "word": "じょうず", "futureKanjiRef": "上手", "meaning": "Good at / skillful", "bn": "দক্ষ / ভালো", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f31f.png", "visualCue": "High skill", "example": { "jp": "ミラーさんは りょうりが じょうずです。", "en": "Mr. Miller is good at cooking.", "bn": "মিস্টার মিলার রান্নায় দক্ষ।" } },
+    { "id": "v9_06", "word": "へた", "futureKanjiRef": "下手", "meaning": "Poor at / clumsy", "bn": "অদক্ষ / কাঁচা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f605.png", "visualCue": "Still learning a skill", "example": { "jp": "わたしは えが へたです。", "en": "I am poor at drawing.", "bn": "আমি ছবি আঁকায় কাঁচা।" } },
+    { "id": "v9_07", "word": "りょうり", "futureKanjiRef": "料理", "meaning": "Cooking / dish / cuisine", "bn": "রান্না / খাবার", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f373.png", "visualCue": "Cooking pan / food preparation", "example": { "jp": "にほんりょうりが すきです。", "en": "I like Japanese cuisine.", "bn": "আমি জাপানি খাবার পছন্দ করি।" } },
+    { "id": "v9_08", "word": "おんがく", "futureKanjiRef": "音楽", "meaning": "Music", "bn": "সংগীত", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3b5.png", "visualCue": "Musical notes", "example": { "jp": "おんがくを ききます。", "en": "I listen to music.", "bn": "আমি গান শুনি।" } },
+    { "id": "v9_09", "word": "じかん", "futureKanjiRef": "時間", "meaning": "Time", "bn": "সময়", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/23f0.png", "visualCue": "Alarm clock / time", "example": { "jp": "じかんが ありません。", "en": "I do not have time.", "bn": "আমার সময় নেই।" } },
+    { "id": "v9_10", "word": "すこし", "futureKanjiRef": "少し", "meaning": "A little", "bn": "সামান্য / একটু", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f539.png", "visualCue": "Small portion", "example": { "jp": "えいごが すこし わかります。", "en": "I understand English a little.", "bn": "আমি ইংরেজি সামান্য বুঝি।" } },
+    { "id": "v9_11", "word": "あまり", "futureKanjiRef": "（かな）", "meaning": "Not very (with negative)", "bn": "তেমন নয় (না-বোধক বাক্যে)", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f538.png", "visualCue": "Low degree in negative sentences", "example": { "jp": "あまり わかりません。", "en": "I do not understand very well.", "bn": "আমি তেমন বুঝি না।" } },
+    { "id": "v9_12", "word": "から", "futureKanjiRef": "（かな）", "meaning": "Because / so (reason)", "bn": "কারণ / তাই", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/27a1.png", "visualCue": "Reason leading to outcome", "example": { "jp": "じかんが ありませんから、 いきません。", "en": "Because I don't have time, I won't go.", "bn": "সময় নেই বলে আমি যাব না।" } }
+  ],
+  "grammar": [
+    {
+      "id": "l9-g1",
+      "pattern": "[Topic] は [Noun] が すきです / きらいです / じょうずです / へたです",
+      "meaning": "Marks the target of liking, disliking, or skill with が.",
+      "bn": "পছন্দ, অপছন্দ বা দক্ষতার বিষয় বোঝাতে 'が' ব্যবহৃত হয়।",
+      "explanation": "In Lesson 9, use が (not を) after the noun for what you like/dislike or are good/poor at.",
+      "exampleJp": "わたしは おんがくが すきです。",
+      "exampleEn": "I like music."
+    },
+    {
+      "id": "l9-g2",
+      "pattern": "[Topic] は [Noun] が わかります / あります",
+      "meaning": "Marks what is understood or possessed/scheduled with が.",
+      "bn": "যা বোঝা যায় বা যা আছে (সময়/কাজ) তা বোঝাতে 'が' বসে।",
+      "explanation": "わかります and あります (meaning possession/schedule) mark the item/matter with が.",
+      "exampleJp": "にほんごが わかりますか。",
+      "exampleEn": "Do you understand Japanese?"
+    },
+    {
+      "id": "l9-g3",
+      "pattern": "あまり + [Negative] / とても + [Affirmative]",
+      "meaning": "Degree adverbs for negative ('not much') vs affirmative ('very').",
+      "bn": "পরিমাণ বা মাত্রা বোঝাতে নেতিবাচক বাক্যে 'あまり' এবং হ্যাঁ-বাচক বাক্যে 'とても' বসে।",
+      "explanation": "Use あまり with negative verbs/adjectives ('not very'), and とても with affirmative adjectives.",
+      "exampleJp": "あまり じょうずじゃ ありません。",
+      "exampleEn": "I am not very good at it."
+    },
+    {
+      "id": "l9-g4",
+      "pattern": "[Reason] から、[Result]",
+      "meaning": "States a reason or cause before a result.",
+      "bn": "কারণ বা যুক্তি আগে বলে ফলাফল বোঝাতে 'から' বসে।",
+      "explanation": "から comes at the end of the reason clause ('because...').",
+      "exampleJp": "きょうは ようじが ありますから、 かえります。",
+      "exampleEn": "Because I have business today, I am going home."
+    }
+  ],
+  "kanji": [
+    { "char": "好", "meaning": "Like / fond", "bn": "পছন্দ", "strokes": 6, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2764.png", "visualOrigin": "Woman (女) + child (子)", "kunyomi": ["す.き", "この.む"], "onyomi": ["コウ"] },
+    { "char": "料", "meaning": "Fee / materials / cooking", "bn": "রান্না / উপাদান / ফি", "strokes": 10, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f373.png", "visualOrigin": "Measuring scoop (斗) + rice/grain (米)", "kunyomi": [], "onyomi": ["リョウ"] },
+    { "char": "間", "meaning": "Interval / time / between", "bn": "সময় / মধ্যবর্তী স্থান", "strokes": 12, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/23f0.png", "visualOrigin": "Gate (門) + sun (日) shining through", "kunyomi": ["あいだ", "ま"], "onyomi": ["カン", "ケン"] },
+    { "char": "少", "meaning": "Few / little", "bn": "অল্প / সামান্য", "strokes": 4, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f539.png", "visualOrigin": "Small (小) with a stroke indicating a little", "kunyomi": ["すこ.し", "すく.ない"], "onyomi": ["ショウ"] }
+  ],
+  "quiz": [
+    { "id": "l9-q1", "question": "Which particle completes 「わたしは りょうり＿じょうずです」?", "options": ["が", "を", "に", "へ"], "answerIndex": 0, "explanation": "じょうずです takes が to mark the skill/area of proficiency." },
+    { "id": "l9-q2", "question": "Which adverb pairs with a negative verb to mean 'not very'?", "options": ["あまり", "とても", "よく", "たくさん"], "answerIndex": 0, "explanation": "あまり is used with negative forms to mean 'not very / not much'." },
+    { "id": "l9-q3", "question": "What does 「から」 indicate at the end of a reason clause?", "options": ["Because / reason", "Past tense", "Question", "Destination"], "answerIndex": 0, "explanation": "から marks the reason or cause ('because...')." }
+  ]
+}

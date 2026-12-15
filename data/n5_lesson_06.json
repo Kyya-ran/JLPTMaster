@@ -1,0 +1,68 @@
+{
+  "lessonId": "JLPT N5 • LESSON 6",
+  "title": "Direct Objects (を), Action Place (で) & Invitations",
+  "vocabulary": [
+    { "id": "v6_01", "word": "たべます", "futureKanjiRef": "食べます", "meaning": "To eat", "bn": "খাওয়া", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f35a.png", "visualCue": "Eating a meal", "example": { "jp": "あさごはんを たべます。", "en": "I eat breakfast.", "bn": "আমি সকালের নাস্তা খাই।" } },
+    { "id": "v6_02", "word": "のみます", "futureKanjiRef": "飲みます", "meaning": "To drink", "bn": "পান করা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f375.png", "visualCue": "Drinking tea or water", "example": { "jp": "おちゃを のみます。", "en": "I drink tea.", "bn": "আমি চা পান করি।" } },
+    { "id": "v6_03", "word": "みます", "futureKanjiRef": "見ます", "meaning": "To see / look / watch", "bn": "দেখা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3ac.png", "visualCue": "Watching a movie or TV", "example": { "jp": "えいがを みます。", "en": "I watch a movie.", "bn": "আমি সিনেমা দেখি।" } },
+    { "id": "v6_04", "word": "ききます", "futureKanjiRef": "聞きます", "meaning": "To hear / listen", "bn": "শোনা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3a7.png", "visualCue": "Listening with headphones", "example": { "jp": "CDを ききます。", "en": "I listen to a CD.", "bn": "আমি সিডি শুনি।" } },
+    { "id": "v6_05", "word": "よみます", "futureKanjiRef": "読みます", "meaning": "To read", "bn": "পড়া", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4d6.png", "visualCue": "Reading a book or newspaper", "example": { "jp": "ほんを よみます。", "en": "I read a book.", "bn": "আমি বই পড়ি।" } },
+    { "id": "v6_06", "word": "かきます", "futureKanjiRef": "書きます", "meaning": "To write / draw", "bn": "লেখা / আঁকা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/270d.png", "visualCue": "Writing with a pen", "example": { "jp": "てがみを かきます。", "en": "I write a letter.", "bn": "আমি চিঠি লিখি।" } },
+    { "id": "v6_07", "word": "かいます", "futureKanjiRef": "買います", "meaning": "To buy", "bn": "কেনা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f6cd.png", "visualCue": "Shopping at a store", "example": { "jp": "みせで パンを かいます。", "en": "I buy bread at the shop.", "bn": "আমি দোকান থেকে পাউরুটি কিনি।" } },
+    { "id": "v6_08", "word": "とります", "futureKanjiRef": "撮ります", "meaning": "To take (a photo)", "bn": "ছবি তোলা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4f7.png", "visualCue": "Taking a photo with a camera", "example": { "jp": "しゃしんを とります。", "en": "I take a photograph.", "bn": "আমি ছবি তুলি।" } },
+    { "id": "v6_09", "word": "します", "futureKanjiRef": "（かな）", "meaning": "To do", "bn": "করা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/26bd.png", "visualCue": "Playing sports or doing tasks", "example": { "jp": "サッカーを します。", "en": "I play soccer.", "bn": "আমি ফুটবল খেলি।" } },
+    { "id": "v6_10", "word": "あいます", "futureKanjiRef": "会います", "meaning": "To meet (a friend)", "bn": "দেখা করা", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f91d.png", "visualCue": "Meeting a friend", "example": { "jp": "えきで ともだちに あいます。", "en": "I meet a friend at the station.", "bn": "আমি স্টেশনে বন্ধুর সাথে দেখা করি।" } },
+    { "id": "v6_11", "word": "ごはん", "futureKanjiRef": "ご飯", "meaning": "A meal / cooked rice", "bn": "ভাত / খাবার", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f359.png", "visualCue": "Steaming rice / meal", "example": { "jp": "ひるごはんを たべます。", "en": "I eat lunch.", "bn": "আমি দুপুরের খাবার খাই।" } },
+    { "id": "v6_12", "word": "みせ", "futureKanjiRef": "店", "meaning": "Store / shop", "bn": "দোকান", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3ea.png", "visualCue": "Convenience store or shop", "example": { "jp": "みせに いきます。", "en": "I go to the shop.", "bn": "আমি দোকানে যাই।" } },
+    { "id": "v6_13", "word": "いっしょに", "futureKanjiRef": "一緒に", "meaning": "Together", "bn": "একসাথে", "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f465.png", "visualCue": "Doing an activity together", "example": { "jp": "いっしょに いきましょう。", "en": "Let's go together.", "bn": "চলুন একসাথে যাই।" } }
+  ],
+  "grammar": [
+    {
+      "id": "l6-g1",
+      "pattern": "[Noun] を [Transitive Verb]",
+      "meaning": "Marks the direct object of an action verb.",
+      "bn": "সকর্মক ক্রিয়ার সরাসরি কর্ম (object) বোঝাতে ব্যবহৃত হয়।",
+      "explanation": "Particle を (pronounced 'o') attaches to the noun receiving the action of a transitive verb such as たべます, のみます, よみます, or かいます.",
+      "exampleJp": "ごはんを たべます。",
+      "exampleEn": "I eat a meal / rice."
+    },
+    {
+      "id": "l6-g2",
+      "pattern": "なに を しますか",
+      "meaning": "Asks what action someone does or will do.",
+      "bn": "কে কী কাজ করে বা করবে তা জিজ্ঞাসা করতে ব্যবহৃত হয়।",
+      "explanation": "Use なに (not なん) before をしますか to ask about an action.",
+      "exampleJp": "きょう なにを しますか。",
+      "exampleEn": "What will you do today?"
+    },
+    {
+      "id": "l6-g3",
+      "pattern": "[Place] で [Verb]",
+      "meaning": "Indicates the place where an action takes place.",
+      "bn": "যে স্থানে কাজটি ঘটে তা বোঝাতে ব্যবহৃত হয়।",
+      "explanation": "Unlike へ/に for movement to a place, で marks the location of an activity such as buying, eating, or reading.",
+      "exampleJp": "としょかんで ほんを よみます。",
+      "exampleEn": "I read books at the library."
+    },
+    {
+      "id": "l6-g4",
+      "pattern": "[Verb-ませんか] / [Verb-ましょう]",
+      "meaning": "Polite invitation ('Won't you...?') and shared suggestion ('Let's...').",
+      "bn": "ভদ্রভাবে আমন্ত্রণ জানাতে (ませんか) এবং একসাথে কিছু করার প্রস্তাব দিতে (ましょう) ব্যবহৃত হয়।",
+      "explanation": "ませんか invites someone politely; ましょう proposes doing an action together or agrees to an invitation.",
+      "exampleJp": "いっしょに おちゃを のみませんか。",
+      "exampleEn": "Won't you have tea together?"
+    }
+  ],
+  "kanji": [
+    { "char": "食", "meaning": "Eat / food", "bn": "খাওয়া / খাবার", "strokes": 9, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f35a.png", "visualOrigin": "Roof over food/vessel", "kunyomi": ["た.べる"], "onyomi": ["ショク"] },
+    { "char": "飲", "meaning": "Drink", "bn": "পান করা", "strokes": 12, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f375.png", "visualOrigin": "Food/drink radical + open mouth/breath", "kunyomi": ["の.む"], "onyomi": ["イン"] },
+    { "char": "読", "meaning": "Read", "bn": "পড়া", "strokes": 14, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4d6.png", "visualOrigin": "Words (言) + sell/examine (売)", "kunyomi": ["よ.む"], "onyomi": ["ドク"] },
+    { "char": "書", "meaning": "Write", "bn": "লেখা", "strokes": 10, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/270d.png", "visualOrigin": "Brush/hand holding a stylus", "kunyomi": ["か.く"], "onyomi": ["ショ"] }
+  ],
+  "quiz": [
+    { "id": "l6-q1", "question": "Which particle marks the direct object in 「みず＿のみます」?", "options": ["を", "で", "に", "は"], "answerIndex": 0, "explanation": "を marks the direct object (みず) of the transitive verb のみます." },
+    { "id": "l6-q2", "question": "Which particle marks the place of action in 「えき＿しんぶんをかいます」?", "options": ["へ", "で", "を", "と"], "answerIndex": 1, "explanation": "で indicates the place (えき) where the action (かう) happens." },
+    { "id": "l6-q3", "question": "What does 「いっしょに たべましょう」 mean?", "options": ["Let's eat together", "I did not eat", "Where do you eat?", "I ate alone"], "answerIndex": 0, "explanation": "ましょう means 'Let's...'; いっしょに means 'together'." }
+  ]
+}
