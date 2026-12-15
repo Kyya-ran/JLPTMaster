@@ -44,7 +44,8 @@
         }
       ],
       "expo-audio",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -66,7 +67,8 @@
     "updates": {
       "url": "https://u.expo.dev/758f6dff-f5dc-4ce1-b475-dda0da6556c6",
       "requestHeaders": {
-      "expo-channel-name": "production"
+        "expo-channel-name": "production"
+      }
     }
   }
 }

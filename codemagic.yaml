@@ -6,8 +6,6 @@ workflows:
     environment:
       xcode: latest
       node: 22
-      vars:
-        EXPO_PUBLIC_GEMINI_API_KEY: "AQ.Ab8RN6Ju89fVlWFD9S5sRv9Sxt-VWSNUJclu77_MfzGNbfJOhg"
     scripts:
       - name: Install JS dependencies
         script: npm install

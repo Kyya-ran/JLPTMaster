@@ -2,7 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
-import React, { useEffect, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -19,6 +27,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  type HostInstance,
 } from 'react-native';
 import { Path, Svg } from 'react-native-svg';
 
@@ -46,6 +55,57 @@ type HitZone = {
   y: number;
   w: number;
   h: number;
+};
+
+type HoverableJPProps = {
+  zoneId: string;
+  jp: string;
+  bn?: string;
+  en?: string;
+  children: React.ReactNode;
+  style?: React.ComponentProps<typeof View>['style'];
+};
+
+type HoverableContextValue = {
+  viewRefs: React.MutableRefObject<Map<string, HostInstance>>;
+  metaRefs: React.MutableRefObject<
+    Map<string, { jp: string; bn?: string; en?: string }>
+  >;
+  isDraggingLens: boolean;
+};
+
+const HoverableContext = createContext<HoverableContextValue | null>(null);
+
+const HoverableJP = ({
+  zoneId,
+  jp,
+  bn,
+  en,
+  children,
+  style,
+}: HoverableJPProps) => {
+  const hoverContext = useContext(HoverableContext);
+  if (!hoverContext) {
+    throw new Error('HoverableJP must be rendered inside HoverableContext.');
+  }
+  const { viewRefs, metaRefs, isDraggingLens } = hoverContext;
+  return (
+    <View
+      ref={(instance) => {
+        if (instance) {
+          viewRefs.current.set(zoneId, instance);
+          metaRefs.current.set(zoneId, { jp, bn, en });
+        } else {
+          viewRefs.current.delete(zoneId);
+          metaRefs.current.delete(zoneId);
+        }
+      }}
+      collapsable={false}
+      style={[style, isDraggingLens && styles.hoverHighlightRing]}
+    >
+      {children}
+    </View>
+  );
 };
 
 const GEMINI_API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY || '';
@@ -170,7 +230,9 @@ function KanjiDrawingModal({
   const [showGuide, setShowGuide] = useState<boolean>(true);
   const currentPathRef = useRef<string>('');
 
-  const drawPanResponder = useRef(
+  /* eslint-disable react-hooks/refs */
+  const drawPanResponder = useMemo(
+    () =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
@@ -194,8 +256,10 @@ function KanjiDrawingModal({
           setCurrentPath('');
         }
       },
-    })
-  ).current;
+    }),
+    []
+  );
+  /* eslint-enable react-hooks/refs */
 
   if (!kanjiItem) return null;
 
@@ -301,7 +365,7 @@ export default function JLPTMasterApp() {
   const [selectedLesson, setSelectedLesson] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('vocab');
 
-  const pillTranslateX = useRef(new Animated.Value(1 * TAB_SLOT_WIDTH)).current;
+  const [pillTranslateX] = useState(() => new Animated.Value(1 * TAB_SLOT_WIDTH));
 
   // Kana & Vocab State
   const [kanaScript, setKanaScript] = useState<'hiragana' | 'katakana'>('hiragana');
@@ -326,10 +390,13 @@ export default function JLPTMasterApp() {
 
   // Floating Bangla Lens ("অ") State
   const hitZonesRef = useRef(new Map<string, HitZone>());
-  const viewRefs = useRef(new Map<string, View | null>());
+  const viewRefs = useRef(new Map<string, HostInstance>());
   const metaRefs = useRef(new Map<string, { jp: string; bn?: string; en?: string }>());
-
   const [isDraggingLens, setIsDraggingLens] = useState(false);
+  const hoverContextValue = useMemo(
+    () => ({ viewRefs, metaRefs, isDraggingLens }),
+    [viewRefs, metaRefs, isDraggingLens]
+  );
   const [bnModalOpen, setBnModalOpen] = useState(false);
   const [bnTargetJp, setBnTargetJp] = useState('');
   const [bnPrimaryText, setBnPrimaryText] = useState('');
@@ -339,9 +406,9 @@ export default function JLPTMasterApp() {
   const [loadingBnAI, setLoadingBnAI] = useState(false);
 
   const lensPos = useRef({ x: SCREEN_WIDTH - 72, y: SCREEN_HEIGHT * 0.44 });
-  const lensPan = useRef(
-    new Animated.ValueXY({ x: SCREEN_WIDTH - 72, y: SCREEN_HEIGHT * 0.44 })
-  ).current;
+  const [lensPan] = useState(
+    () => new Animated.ValueXY({ x: SCREEN_WIDTH - 72, y: SCREEN_HEIGHT * 0.44 })
+  );
 
   useEffect(() => {
     AsyncStorage.getItem('JLPT_N5_UNLOCKED').then((val) => {
@@ -364,7 +431,11 @@ export default function JLPTMasterApp() {
     Speech.speak(text, { language: 'ja-JP', rate: 0.85 });
   };
 
-  const openBanglaTranslation = async (jp: string, presetBn?: string, presetEn?: string) => {
+  const openBanglaTranslation = useCallback(async (
+    jp: string,
+    presetBn?: string,
+    presetEn?: string
+  ) => {
     const clean = jp.trim();
     if (!clean) return;
 
@@ -431,9 +502,9 @@ export default function JLPTMasterApp() {
           : 'শব্দটি নিচে লিখুন অথবা API Key যুক্ত করুন'
       );
     }
-  };
+  }, []);
 
-  const detectHoveredJapaneseAt = (dropX: number, dropY: number) => {
+  const detectHoveredJapaneseAt = useCallback((dropX: number, dropY: number) => {
     const entries = Array.from(viewRefs.current.entries());
     if (entries.length === 0) return;
 
@@ -467,9 +538,11 @@ export default function JLPTMasterApp() {
         }
       });
     });
-  };
+  }, [openBanglaTranslation]);
 
-  const lensPanResponder = useRef(
+  /* eslint-disable react-hooks/refs */
+  const lensPanResponder = useMemo(
+    () =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onPanResponderGrant: () => {
@@ -516,37 +589,10 @@ export default function JLPTMasterApp() {
           useNativeDriver: false,
         }).start();
       },
-    })
-  ).current;
-
-  const HoverableJP = ({
-    zoneId,
-    jp,
-    bn,
-    en,
-    children,
-    style,
-  }: {
-    zoneId: string;
-    jp: string;
-    bn?: string;
-    en?: string;
-    children: React.ReactNode;
-    style?: any;
-  }) => {
-    metaRefs.current.set(zoneId, { jp, bn, en });
-    return (
-      <View
-        ref={(r) => {
-          if (r) viewRefs.current.set(zoneId, r);
-        }}
-        collapsable={false}
-        style={[style, isDraggingLens && styles.hoverHighlightRing]}
-      >
-        {children}
-      </View>
-    );
-  };
+    }),
+    [lensPan, detectHoveredJapaneseAt, openBanglaTranslation]
+  );
+  /* eslint-enable react-hooks/refs */
 
   const generateNewQuizAttempt = (lessonNum: number | null) => {
     const pack = lessonNum ? LESSONS_MAP[lessonNum] || lesson01 : lesson01;
@@ -774,7 +820,8 @@ STRICT ZERO-LEAKAGE RULES:
   // SCREEN B: STUDY VIEW + KANJI PAD + BANGLA LENS + LIQUID GLASS DECK
   // ==========================================================================
   return (
-    <SafeAreaView style={styles.screenRoot}>
+    <HoverableContext.Provider value={hoverContextValue}>
+      <SafeAreaView style={styles.screenRoot}>
       <View style={styles.ambientOrbBlue} />
       <View style={styles.ambientOrbViolet} />
       <View style={styles.ambientOrbMint} />
@@ -1326,7 +1373,8 @@ STRICT ZERO-LEAKAGE RULES:
           })}
         </BlurView>
       </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </HoverableContext.Provider>
   );
 }
 
