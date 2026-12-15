@@ -72,11 +72,17 @@
     }
   ],
   "kanji": [
-    { "char": "日", "meaning": "Day / sun", "bn": "দিন / সূর্য", "strokes": 4, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2600.png", "visualOrigin": "Outline of the sun", "kunyomi": ["ひ", "か"], "onyomi": ["ニチ", "ジツ"] },
-    { "char": "本", "meaning": "Book / origin", "bn": "বই / মূল", "strokes": 5, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4d6.png", "visualOrigin": "Tree (木) with a mark at the root", "kunyomi": ["もと"], "onyomi": ["ホン"] },
-    { "char": "今", "meaning": "Now", "bn": "এখন", "strokes": 4, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/23f0.png", "visualOrigin": "Roof over a gathered mark", "kunyomi": ["いま"], "onyomi": ["コン", "キン"] },
-    { "char": "時", "meaning": "Time / hour", "bn": "সময় / ঘণ্টা", "strokes": 10, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f552.png", "visualOrigin": "Sun (日) + temple/measure (寺)", "kunyomi": ["とき"], "onyomi": ["ジ"] }
-  ],
+  { "char": "日", "meaning": "Day / sun", "bn": "দিন / সূর্য", "strokes": 4, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2600.png", "visualOrigin": "Outline of the sun", "kunyomi": ["ひ", "か"], "onyomi": ["ニチ", "ジツ"] },
+  { "char": "本", "meaning": "Book / origin", "bn": "বই / মূল", "strokes": 5, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4d6.png", "visualOrigin": "Tree (木) with a mark at the root", "kunyomi": ["もと"], "onyomi": ["ホン"] },
+  { "char": "今", "meaning": "Now", "bn": "এখন", "strokes": 4, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/23f0.png", "visualOrigin": "Roof over a gathered mark", "kunyomi": ["いま"], "onyomi": ["コン", "キン"] },
+  { "char": "時", "meaning": "Time / hour", "bn": "সময় / ঘণ্টা", "strokes": 10, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f552.png", "visualOrigin": "Sun (日) + temple/measure (寺)", "kunyomi": ["とき"], "onyomi": ["ジ"] },
+  { "char": "分", "meaning": "Minute / divide / part", "bn": "মিনিট / ভাগ", "strokes": 4, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/23f1.png", "visualOrigin": "Eight (八) dividing with a knife/blade (刀)", "kunyomi": ["わ.ける", "わ.かる"], "onyomi": ["フン", "ブン"] },
+  { "char": "半", "meaning": "Half", "bn": "আধা / সাড়ে", "strokes": 5, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f556.png", "visualOrigin": "Ox/split (八 + 一) + ten/cross (十)", "kunyomi": ["なか.ば"], "onyomi": ["ハン"] },
+  { "char": "毎", "meaning": "Every", "bn": "প্রতি / প্রত্যেক", "strokes": 6, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f504.png", "visualOrigin": "Mother/nurturing symbol with strokes", "kunyomi": [], "onyomi": ["マイ"] },
+  { "char": "朝", "meaning": "Morning", "bn": "সকাল", "strokes": 12, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f305.png", "visualOrigin": "Reeds/plants + moon/evening rising into morning", "kunyomi": ["あさ"], "onyomi": ["チョウ"] },
+  { "char": "昼", "meaning": "Daytime / noon", "bn": "দুপুর / দিন", "strokes": 9, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2600.png", "visualOrigin": "Sun (日) + pestle/measure", "kunyomi": ["ひる"], "onyomi": ["チュウ"] },
+  { "char": "晩", "meaning": "Evening / night", "bn": "সন্ধ্যা / রাত", "strokes": 12, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f319.png", "visualOrigin": "Sun (日) +免 (free/settle at dusk)", "kunyomi": ["ばん"], "onyomi": ["バン"] }
+],
   "quiz": [
     { "id": "l4-q1", "question": "Which particle is used after a clock time in 「あさ ７じ＿おきます」?", "options": ["に", "で", "を", "から"], "answerIndex": 0, "explanation": "に marks the specific clock time when an action happens." },
     { "id": "l4-q2", "question": "What does 「きのう やすみました」 mean?", "options": ["I rested / took a day off yesterday", "I will rest tomorrow", "I am resting now", "I did not rest yesterday"], "answerIndex": 0, "explanation": "きのう = yesterday; やすみました = past affirmative of やすみます." },

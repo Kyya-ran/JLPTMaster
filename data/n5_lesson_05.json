@@ -70,11 +70,17 @@
     }
   ],
   "kanji": [
-    { "char": "行", "meaning": "Go / conduct", "bn": "যাওয়া / চলা", "strokes": 6, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f6b6.png", "visualOrigin": "Crossroads / intersection", "kunyomi": ["い.く", "ゆ.く"], "onyomi": ["コウ", "ギョウ"] },
-    { "char": "来", "meaning": "Come", "bn": "আসা", "strokes": 7, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f44b.png", "visualOrigin": "Wheat stalk / arrival", "kunyomi": ["く.る"], "onyomi": ["ライ"] },
-    { "char": "帰", "meaning": "Return home", "bn": "ফিরে আসা", "strokes": 10, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3e0.png", "visualOrigin": "Returning to one's dwelling", "kunyomi": ["かえ.る"], "onyomi": ["キ"] },
-    { "char": "電", "meaning": "Electricity", "bn": "বিদ্যুৎ", "strokes": 13, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f686.png", "visualOrigin": "Rain (雨) + lightning/tail", "kunyomi": [], "onyomi": ["デン"] }
-  ],
+  { "char": "行", "meaning": "Go / conduct", "bn": "যাওয়া / চলা", "strokes": 6, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f6b6.png", "visualOrigin": "Crossroads / intersection", "kunyomi": ["い.く", "ゆ.く"], "onyomi": ["コウ", "ギョウ"] },
+  { "char": "来", "meaning": "Come", "bn": "আসা", "strokes": 7, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f44b.png", "visualOrigin": "Wheat stalk / arrival", "kunyomi": ["く.る"], "onyomi": ["ライ"] },
+  { "char": "帰", "meaning": "Return home", "bn": "ফিরে আসা", "strokes": 10, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3e0.png", "visualOrigin": "Returning to one's dwelling", "kunyomi": ["かえ.る"], "onyomi": ["キ"] },
+  { "char": "電", "meaning": "Electricity", "bn": "বিদ্যুৎ", "strokes": 13, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f686.png", "visualOrigin": "Rain (雨) + lightning/tail", "kunyomi": [], "onyomi": ["デン"] },
+  { "char": "車", "meaning": "Car / vehicle / wheel", "bn": "গাড়ি / যানবাহন", "strokes": 7, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f697.png", "visualOrigin": "Top-down view of a wheeled carriage", "kunyomi": ["くるま"], "onyomi": ["シャ"] },
+  { "char": "駅", "meaning": "Train station", "bn": "রেল স্টেশন", "strokes": 14, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f689.png", "visualOrigin": "Horse (馬) + relay/post stop", "kunyomi": [], "onyomi": ["エキ"] },
+  { "char": "学", "meaning": "Study / learning", "bn": "পড়াশোনা / শিক্ষা", "strokes": 8, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f393.png", "visualOrigin": "Hands/child under roof of learning", "kunyomi": ["まな.ぶ"], "onyomi": ["ガク"] },
+  { "char": "校", "meaning": "School", "bn": "স্কুল / বিদ্যালয়", "strokes": 10, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3eb.png", "visualOrigin": "Tree/wood (木) + cross/交 (exchange/teach)", "kunyomi": [], "onyomi": ["コウ"] },
+  { "char": "週", "meaning": "Week", "bn": "সপ্তাহ", "strokes": 11, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4c5.png", "visualOrigin": "Movement/road (辶) + cycle/周", "kunyomi": [], "onyomi": ["シュウ"] },
+  { "char": "月", "meaning": "Month / moon", "bn": "মাস / চাঁদ", "strokes": 4, "image": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f319.png", "visualOrigin": "Crescent moon", "kunyomi": ["つき"], "onyomi": ["ゲツ", "ガツ"] }
+],
   "quiz": [
     { "id": "l5-q1", "question": "Which particle marks the destination in 「きょうと＿いきます」?", "options": ["へ", "で", "と", "から"], "answerIndex": 0, "explanation": "へ marks the direction/destination of movement verbs like いきます." },
     { "id": "l5-q2", "question": "How do you say 'I go by train'?", "options": ["でんしゃで いきます。", "でんしゃへ いきます。", "でんしゃと いきます。", "でんしゃに いきます。"], "answerIndex": 0, "explanation": "で marks the means of transportation (でんしゃ)." },
