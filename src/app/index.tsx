@@ -4,20 +4,28 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
+  Easing,
+  LayoutAnimation,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
   Switch,
   Text,
+  UIManager,
   View,
 } from 'react-native';
 
 import RestoredCurriculumApp from '../components/RestoredCurriculumApp';
 import { APP_META } from '../constants/appMeta';
 import { getAppPalette, JLPTLevel, ThemeMode } from '../constants/appPalette';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 type ShellView = 'home' | 'study' | 'settings';
 
@@ -81,23 +89,47 @@ export default function CombinedJLPTMasterRoot() {
   const isExpandedRef = useRef(true);
   const readingOnlyRef = useRef(false);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const chromeSpring = useRef(new Animated.Value(1)).current;
-  const folderFoldSpring = useRef(new Animated.Value(0)).current;
+  const chromeAnim = useRef(new Animated.Value(1)).current;
+  const deckMorphAnim = useRef(new Animated.Value(0)).current;
+  const deckExpandAnim = useRef(new Animated.Value(0)).current;
+
+  const animateDeckLayout = useCallback(() => {
+    LayoutAnimation.configureNext(
+      LayoutAnimation.create(
+        340,
+        LayoutAnimation.Types.easeInEaseOut,
+        LayoutAnimation.Properties.opacity
+      )
+    );
+  }, []);
+
+  const toggleStudyDeckExpanded = useCallback(
+    (nextExpanded: boolean) => {
+      animateDeckLayout();
+      setDeckExpandedInStudy(nextExpanded);
+      Animated.spring(deckExpandAnim, {
+        toValue: nextExpanded ? 1 : 0,
+        friction: 8,
+        tension: 75,
+        useNativeDriver: false,
+      }).start();
+    },
+    [animateDeckLayout, deckExpandAnim]
+  );
 
   const setChromeExpanded = useCallback(
     (expanded: boolean) => {
       if (isExpandedRef.current === expanded) return;
       isExpandedRef.current = expanded;
       setChromeVisible(expanded);
-      Animated.spring(chromeSpring, {
+      Animated.timing(chromeAnim, {
         toValue: expanded ? 1 : 0,
-        damping: 26,
-        stiffness: 120,
-        mass: 1.05,
+        duration: expanded ? 320 : 240,
+        easing: expanded ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
         useNativeDriver: false,
       }).start();
     },
-    [chromeSpring]
+    [chromeAnim]
   );
 
   const scheduleIdleHide = useCallback(() => {
@@ -123,17 +155,18 @@ export default function CombinedJLPTMasterRoot() {
   }, [scheduleIdleHide, setChromeExpanded]);
 
   useEffect(() => {
+    animateDeckLayout();
     if (view !== 'study') {
       setDeckExpandedInStudy(false);
+      deckExpandAnim.setValue(0);
     }
-    Animated.spring(folderFoldSpring, {
+    Animated.timing(deckMorphAnim, {
       toValue: view === 'study' ? 1 : 0,
-      damping: 24,
-      stiffness: 130,
-      mass: 1,
+      duration: 380,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: false,
     }).start();
-  }, [view, folderFoldSpring]);
+  }, [view, animateDeckLayout, deckMorphAnim, deckExpandAnim]);
 
   useEffect(() => {
     scheduleIdleHide();
@@ -246,12 +279,12 @@ export default function CombinedJLPTMasterRoot() {
     );
   };
 
-  const topBarTranslateY = chromeSpring.interpolate({
+  const topBarTranslateY = chromeAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [-20, 0],
+    outputRange: [-18, 0],
   });
 
-  const topBarOpacity = chromeSpring.interpolate({
+  const topBarOpacity = chromeAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [0, 1],
   });
@@ -259,14 +292,19 @@ export default function CombinedJLPTMasterRoot() {
   const isInStudy = view === 'study';
   const isFoldedIcon = isInStudy && !deckExpandedInStudy;
 
-  const deckBottom = folderFoldSpring.interpolate({
+  const deckBottom = deckMorphAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [38, 102],
   });
 
-  const deckOpacity = chromeSpring.interpolate({
+  const deckScale = deckExpandAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.85, 0.98],
+    outputRange: [0.97, 1],
+  });
+
+  const deckOpacity = chromeAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.88, 0.99],
   });
 
   const hideAllOverlay = isInStudy && readingOnly;
@@ -276,9 +314,7 @@ export default function CombinedJLPTMasterRoot() {
       onTouchStart={wakeChrome}
       style={[styles.fullScreenRoot, { backgroundColor: palette.bg }]}
     >
-      <StatusBar
-        barStyle={prefs.theme === 'dark' ? 'light-content' : 'dark-content'}
-      />
+      <StatusBar barStyle={prefs.theme === 'dark' ? 'light-content' : 'dark-content'} />
 
       {!hideAllOverlay && (
         <Animated.View
@@ -441,7 +477,7 @@ export default function CombinedJLPTMasterRoot() {
                 <Pressable
                   onPress={() => {
                     wakeChrome();
-                    setDeckExpandedInStudy(false);
+                    toggleStudyDeckExpanded(false);
                     setView('study');
                   }}
                   style={[styles.fullWidthBtn, { backgroundColor: palette.accent }]}
@@ -603,6 +639,7 @@ export default function CombinedJLPTMasterRoot() {
             {
               bottom: deckBottom,
               opacity: deckOpacity,
+              transform: [{ scale: isInStudy ? deckScale : 1 }],
               backgroundColor: palette.glassBg,
               borderColor: palette.glassBorder,
             },
@@ -612,7 +649,7 @@ export default function CombinedJLPTMasterRoot() {
             <Pressable
               onPress={() => {
                 wakeChrome();
-                setDeckExpandedInStudy(true);
+                toggleStudyDeckExpanded(true);
               }}
               style={[styles.folderIconButton, { backgroundColor: palette.glassPill }]}
             >
@@ -643,7 +680,7 @@ export default function CombinedJLPTMasterRoot() {
                     onPress={() => {
                       wakeChrome();
                       if (tab.key === 'study') {
-                        setDeckExpandedInStudy(false);
+                        toggleStudyDeckExpanded(false);
                       }
                       setView(tab.key);
                     }}
@@ -673,7 +710,7 @@ export default function CombinedJLPTMasterRoot() {
 
               {isInStudy && (
                 <Pressable
-                  onPress={() => setDeckExpandedInStudy(false)}
+                  onPress={() => toggleStudyDeckExpanded(false)}
                   style={[styles.foldBackButton, { borderColor: palette.border }]}
                 >
                   <Text style={[styles.foldBackText, { color: palette.subtext }]}>Fold</Text>
