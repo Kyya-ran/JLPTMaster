@@ -704,7 +704,7 @@ export default function JLPTMasterApp() {
         },
         7: {
           jp: 'にほんごで てがみを かきますか？',
-          note: 'Do you write letters in Japanese? (Lesson 7)',
+          note: 'Do you write letters in Japanese? (Lesson 7)",
         },
         8: {
           jp: 'にほんごは むずかしいですが、 おもしろいですか？',
