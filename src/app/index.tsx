@@ -1,58 +1,35 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Updates from 'expo-updates';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   View,
 } from 'react-native';
+import {
+  JLPTLevel,
+  LESSONS_BY_LEVEL,
+  LessonItem,
+  QuizQuestion,
+} from '../data/jlptCurriculum';
 
-type JLPTLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
-type ActiveTab = 'home' | 'lessons' | 'settings';
+type ActiveTab = 'home' | 'lessons' | 'tutor' | 'settings';
 type ThemeMode = 'paper' | 'indigo' | 'dark';
 
-interface VocabEntry {
-  jp: string;
-  reading: string;
-  en: string;
-}
-
-interface GrammarEntry {
-  pattern: string;
-  meaning: string;
-  exampleJp: string;
-  exampleReading: string;
-  exampleEn: string;
-}
-
-interface KanjiEntry {
-  char: string;
-  reading: string;
-  meaning: string;
-}
-
-interface QuizQuestion {
-  prompt: string;
-  options: string[];
-  answerIndex: number;
-}
-
-interface LessonItem {
-  id: number;
-  title: string;
-  subtitle: string;
-  stats: string;
-  unlocked: boolean;
-  comingSoon?: boolean;
-  vocab: VocabEntry[];
-  grammar: GrammarEntry[];
-  kanji: KanjiEntry[];
-  quiz: QuizQuestion[];
+interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  mode: 'gemini' | 'offline';
 }
 
 interface UserPrefs {
@@ -63,7 +40,12 @@ interface UserPrefs {
   completedIds: Record<string, boolean>;
 }
 
-const PREFS_STORAGE_KEY = '@jlptmaster/prefs_v2';
+interface ShuffledQuestion {
+  prompt: string;
+  options: { label: string; isCorrect: boolean }[];
+}
+
+const PREFS_STORAGE_KEY = '@jlptmaster/prefs_v3';
 
 const DEFAULT_PREFS: UserPrefs = {
   level: 'N5',
@@ -75,258 +57,11 @@ const DEFAULT_PREFS: UserPrefs = {
 
 const LEVELS: JLPTLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1'];
 
-const LESSONS_BY_LEVEL: Record<JLPTLevel, LessonItem[]> = {
-  N5: [
-    {
-      id: 1,
-      title: 'Lesson 1: Introductions, Countries & Identity',
-      subtitle: 'Core greetings, nationalities, and わたしは〜です',
-      stats: '38 Words · 6 Grammar · 10 Kanji',
-      unlocked: true,
-      vocab: [
-        { jp: 'わたし', reading: 'watashi', en: 'I / me' },
-        { jp: '学生', reading: 'がくせい (gakusei)', en: 'student' },
-        { jp: '先生', reading: 'せんせい (sensei)', en: 'teacher / instructor' },
-        { jp: '日本', reading: 'にほん (Nihon)', en: 'Japan' },
-        { jp: 'はじめまして', reading: 'hajimemashite', en: 'How do you do? (Nice to meet you)' },
-      ],
-      grammar: [
-        {
-          pattern: 'A は B です',
-          meaning: 'A is B (polite identification)',
-          exampleJp: 'わたしは学生です。',
-          exampleReading: 'Watashi wa gakusei desu.',
-          exampleEn: 'I am a student.',
-        },
-        {
-          pattern: 'A は B ではありません',
-          meaning: 'A is not B (polite negative)',
-          exampleJp: 'わたしは先生ではありません。',
-          exampleReading: 'Watashi wa sensei dewa arimasen.',
-          exampleEn: 'I am not a teacher.',
-        },
-      ],
-      kanji: [
-        { char: '私', reading: 'わたし / し', meaning: 'I, private' },
-        { char: '学', reading: 'まな・ぶ / がく', meaning: 'study, learning' },
-        { char: '生', reading: 'い・きる / せい', meaning: 'life, birth, student' },
-        { char: '日', reading: 'ひ / にち', meaning: 'day, sun, Japan' },
-      ],
-      quiz: [
-        {
-          prompt: 'How do you say "I am a student" politely?',
-          options: [
-            'わたしは学生です。',
-            'わたしは学生ではありません。',
-            'これは先生です。',
-          ],
-          answerIndex: 0,
-        },
-        {
-          prompt: 'What does 先生 (せんせい) mean?',
-          options: ['Student', 'Teacher', 'Country'],
-          answerIndex: 1,
-        },
-      ],
-    },
-    {
-      id: 2,
-      title: 'Lesson 2: Objects, Stationery & Ownership',
-      subtitle: 'Pass Lesson 1 Shuffled Quiz (75%+) to unlock',
-      stats: 'これ・それ・あれ · 42 Words · 8 Kanji',
-      unlocked: false,
-      vocab: [
-        { jp: 'これ', reading: 'kore', en: 'this thing (near speaker)' },
-        { jp: 'それ', reading: 'sore', en: 'that thing (near listener)' },
-        { jp: 'あれ', reading: 'are', en: 'that thing over there (away from both)' },
-        { jp: '本', reading: 'ほん (hon)', en: 'book' },
-        { jp: 'かばん', reading: 'kaban', en: 'bag' },
-      ],
-      grammar: [
-        {
-          pattern: 'これ / それ / あれ は 〜です',
-          meaning: 'This / that / that over there is ~',
-          exampleJp: 'これはわたしの本です。',
-          exampleReading: 'Kore wa watashi no hon desu.',
-          exampleEn: 'This is my book.',
-        },
-      ],
-      kanji: [
-        { char: '本', reading: 'ほん / もと', meaning: 'book, origin' },
-        { char: '何', reading: 'なに / なん', meaning: 'what' },
-      ],
-      quiz: [
-        {
-          prompt: 'Which word means "this thing" near the speaker?',
-          options: ['それ', 'これ', 'あれ'],
-          answerIndex: 1,
-        },
-      ],
-    },
-    {
-      id: 3,
-      title: 'Lesson 3: Places, Buildings & Prices',
-      subtitle: 'Pass Lesson 2 Shuffled Quiz (75%+) to unlock',
-      stats: 'ここ・そこ・あそこ · 40 Words · 9 Kanji',
-      unlocked: false,
-      vocab: [
-        { jp: 'ここ', reading: 'koko', en: 'here' },
-        { jp: 'そこ', reading: 'soko', en: 'there (near listener)' },
-        { jp: 'あそこ', reading: 'asoko', en: 'over there' },
-        { jp: 'いくら', reading: 'ikura', en: 'how much (price)' },
-      ],
-      grammar: [
-        {
-          pattern: 'ここは 〜 です',
-          meaning: 'Here is ~',
-          exampleJp: 'ここは図書館です。',
-          exampleReading: 'Koko wa toshokan desu.',
-          exampleEn: 'Here is the library.',
-        },
-      ],
-      kanji: [
-        { char: '今', reading: 'いま / こん', meaning: 'now' },
-        { char: '円', reading: 'えん', meaning: 'yen, circle' },
-      ],
-      quiz: [
-        {
-          prompt: 'What does いくら ask about?',
-          options: ['Time', 'Price', 'Location'],
-          answerIndex: 1,
-        },
-      ],
-    },
-    {
-      id: 4,
-      title: 'Lesson 4: Time, Hours & Daily Verbs',
-      subtitle: 'Pass Lesson 3 Shuffled Quiz (75%+) to unlock',
-      stats: 'Telling time · 44 Words · 11 Kanji',
-      unlocked: false,
-      comingSoon: true,
-      vocab: [{ jp: 'いま', reading: 'いま', en: 'now' }],
-      grammar: [],
-      kanji: [{ char: '時', reading: 'とき / じ', meaning: 'time, hour' }],
-      quiz: [],
-    },
-    {
-      id: 5,
-      title: 'Lesson 5: Going, Coming & Transport',
-      subtitle: 'Pass Lesson 4 Shuffled Quiz (75%+) to unlock',
-      stats: 'いく・くる・かえる · 36 Words · 10 Kanji',
-      unlocked: false,
-      comingSoon: true,
-      vocab: [{ jp: 'いきます', reading: 'いきます', en: 'to go' }],
-      grammar: [],
-      kanji: [{ char: '行', reading: 'い・く / こう', meaning: 'go' }],
-      quiz: [],
-    },
-    {
-      id: 6,
-      title: 'Lesson 6: N5 Master Lesson 6',
-      subtitle: 'Coming in next content pack',
-      stats: 'Offline bundle queued',
-      unlocked: false,
-      comingSoon: true,
-      vocab: [],
-      grammar: [],
-      kanji: [],
-      quiz: [],
-    },
-    {
-      id: 7,
-      title: 'Lesson 7: N5 Master Lesson 7',
-      subtitle: 'Coming in next content pack',
-      stats: 'Offline bundle queued',
-      unlocked: false,
-      comingSoon: true,
-      vocab: [],
-      grammar: [],
-      kanji: [],
-      quiz: [],
-    },
-    {
-      id: 8,
-      title: 'Lesson 8: N5 Master Lesson 8',
-      subtitle: 'Coming in next content pack',
-      stats: 'Offline bundle queued',
-      unlocked: false,
-      comingSoon: true,
-      vocab: [],
-      grammar: [],
-      kanji: [],
-      quiz: [],
-    },
-  ],
-  N4: [
-    {
-      id: 1,
-      title: 'N4 Lesson 1: Volitional & Intentions',
-      subtitle: 'Expressing plans and offers with 〜ようと思う',
-      stats: '45 Words · 7 Grammar · 14 Kanji',
-      unlocked: true,
-      vocab: [
-        { jp: '予定', reading: 'よてい (yotei)', en: 'plan / schedule' },
-        { jp: '準備', reading: 'じゅんび (junbi)', en: 'preparation' },
-      ],
-      grammar: [
-        {
-          pattern: 'Volitional + と思っています',
-          meaning: 'I am thinking of / planning to ~',
-          exampleJp: '来月、京都へ行こうと思っています。',
-          exampleReading: 'Raigetsu, Kyōto e ikō to omotte imasu.',
-          exampleEn: 'I am planning to go to Kyoto next month.',
-        },
-      ],
-      kanji: [{ char: '意', reading: 'い', meaning: 'mind, intention' }],
-      quiz: [
-        {
-          prompt: '〜と思っています expresses:',
-          options: ['A current plan/intention', 'Past regret', 'Permission'],
-          answerIndex: 0,
-        },
-      ],
-    },
-  ],
-  N3: [
-    {
-      id: 1,
-      title: 'N3 Bridge: Nuance & Context',
-      subtitle: 'Intermediate pack starter lesson',
-      stats: 'Starter pack',
-      unlocked: true,
-      vocab: [{ jp: '雰囲気', reading: 'ふんいき (funʼiki)', en: 'atmosphere / mood' }],
-      grammar: [],
-      kanji: [],
-      quiz: [],
-    },
-  ],
-  N2: [
-    {
-      id: 1,
-      title: 'N2 Bridge: Abstract Expressions',
-      subtitle: 'Upper-intermediate starter lesson',
-      stats: 'Starter pack',
-      unlocked: true,
-      vocab: [{ jp: '傾向', reading: 'けいこう (keikō)', en: 'tendency / trend' }],
-      grammar: [],
-      kanji: [],
-      quiz: [],
-    },
-  ],
-  N1: [
-    {
-      id: 1,
-      title: 'N1 Bridge: Formal & Editorial Japanese',
-      subtitle: 'Advanced starter lesson',
-      stats: 'Starter pack',
-      unlocked: true,
-      vocab: [{ jp: '観点', reading: 'かんてん (kanten)', en: 'point of view / perspective' }],
-      grammar: [],
-      kanji: [],
-      quiz: [],
-    },
-  ],
-};
+const GEMINI_MODELS = [
+  'gemini-3.8-flash',
+  'gemini-3-flash-preview',
+  'gemini-2.5-flash',
+];
 
 function getPalette(theme: ThemeMode) {
   if (theme === 'dark') {
@@ -339,11 +74,13 @@ function getPalette(theme: ThemeMode) {
       border: 'rgba(148, 163, 184, 0.22)',
       accent: '#38BDF8',
       accentText: '#062438',
-      badgeBg: 'rgba(20, 184, 166, 0.18)',
-      badgeText: '#5EEAD4',
-      glassBg: 'rgba(16, 29, 48, 0.84)',
-      glassPill: 'rgba(56, 189, 248, 0.18)',
-      glassBorder: 'rgba(186, 230, 253, 0.28)',
+      onlineBg: 'rgba(16, 185, 129, 0.2)',
+      onlineText: '#6EE7B7',
+      offlineBg: 'rgba(245, 158, 11, 0.2)',
+      offlineText: '#FCD34D',
+      glassBg: 'rgba(15, 26, 44, 0.86)',
+      glassPill: 'rgba(56, 189, 248, 0.2)',
+      glassBorder: 'rgba(186, 230, 253, 0.3)',
     };
   }
   if (theme === 'indigo') {
@@ -356,11 +93,13 @@ function getPalette(theme: ThemeMode) {
       border: 'rgba(79, 70, 229, 0.2)',
       accent: '#4F46E5',
       accentText: '#FFFFFF',
-      badgeBg: 'rgba(79, 70, 229, 0.14)',
-      badgeText: '#3730A3',
-      glassBg: 'rgba(255, 255, 255, 0.84)',
+      onlineBg: 'rgba(16, 185, 129, 0.16)',
+      onlineText: '#065F46',
+      offlineBg: 'rgba(245, 158, 11, 0.18)',
+      offlineText: '#92400E',
+      glassBg: 'rgba(255, 255, 255, 0.86)',
       glassPill: 'rgba(79, 70, 229, 0.16)',
-      glassBorder: 'rgba(255, 255, 255, 0.85)',
+      glassBorder: 'rgba(199, 210, 254, 0.9)',
     };
   }
   return {
@@ -372,22 +111,172 @@ function getPalette(theme: ThemeMode) {
     border: 'rgba(15, 23, 42, 0.12)',
     accent: '#2563EB',
     accentText: '#FFFFFF',
-    badgeBg: 'rgba(22, 163, 74, 0.14)',
-    badgeText: '#166534',
-    glassBg: 'rgba(255, 255, 255, 0.86)',
+    onlineBg: 'rgba(22, 163, 74, 0.14)',
+    onlineText: '#166534',
+    offlineBg: 'rgba(234, 88, 12, 0.14)',
+    offlineText: '#9A3412',
+    glassBg: 'rgba(255, 255, 255, 0.88)',
     glassPill: 'rgba(37, 99, 235, 0.14)',
-    glassBorder: 'rgba(255, 255, 255, 0.9)',
+    glassBorder: 'rgba(226, 232, 240, 0.95)',
   };
 }
 
-export default function JLPTMasterHomeScreen() {
+function buildQuizDeck(questions: QuizQuestion[], shouldShuffle: boolean): ShuffledQuestion[] {
+  const mapped = questions.map((q) => {
+    const opts = q.options.map((label, idx) => ({
+      label,
+      isCorrect: idx === q.answerIndex,
+    }));
+    if (shouldShuffle) {
+      for (let i = opts.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = opts[i];
+        opts[i] = opts[j];
+        opts[j] = tmp;
+      }
+    }
+    return { prompt: q.prompt, options: opts };
+  });
+
+  if (shouldShuffle) {
+    for (let i = mapped.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = mapped[i];
+      mapped[i] = mapped[j];
+      mapped[j] = tmp;
+    }
+  }
+  return mapped;
+}
+
+function buildOfflineTutorAnswer(query: string, level: JLPTLevel): string {
+  const q = query.trim().toLowerCase();
+  const allLessons = Object.values(LESSONS_BY_LEVEL).flat();
+
+  for (const lesson of allLessons) {
+    for (const v of lesson.vocab) {
+      if (
+        q.includes(v.jp.toLowerCase()) ||
+        q.includes(v.reading.toLowerCase()) ||
+        q.includes(v.romaji.toLowerCase()) ||
+        q === v.en.toLowerCase()
+      ) {
+        return `[Offline Sensei · ${lesson.title}]\n\n• Word: ${v.jp} (${v.reading} / ${v.romaji})\n• Meaning: ${v.en}\n\nTip: Practice putting ${v.jp} into a polite 〜です or 〜ます sentence!`;
+      }
+    }
+    for (const g of lesson.grammar) {
+      if (q.includes(g.pattern.toLowerCase()) || q.includes(g.meaning.toLowerCase())) {
+        return `[Offline Sensei · Grammar]\n\n• Pattern: ${g.pattern}\n• Meaning: ${g.meaning}\n• How it works: ${g.explanation}\n• Example: ${g.exampleJp} (${g.exampleReading}) — "${g.exampleEn}"`;
+      }
+    }
+  }
+
+  const currentPack = LESSONS_BY_LEVEL[level][0];
+  const sampleWords = currentPack.vocab
+    .slice(0, 4)
+    .map((w) => `${w.jp} (${w.reading}) = ${w.en}`)
+    .join('\n• ');
+
+  return `[Offline Local Sensei · ${level}]\nYou appear to be offline (or Gemini API key is not reachable right now), so I searched your built-in curriculum!\n\nTry asking me any Japanese word or grammar point from your lessons, or review these ${level} essentials:\n• ${sampleWords}`;
+}
+
+async function askGeminiSensei(
+  prompt: string,
+  level: JLPTLevel,
+  showFurigana: boolean
+): Promise<{ text: string; mode: 'gemini' | 'offline' }> {
+  const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  if (!apiKey) {
+    return {
+      text: buildOfflineTutorAnswer(prompt, level),
+      mode: 'offline',
+    };
+  }
+
+  const systemInstruction = `You are Sensei, a concise, encouraging JLPT ${level} Japanese tutor inside the JLPTMaster mobile app. Explain grammar, vocabulary, kanji nuances, and example sentences clearly for a ${level} learner. ${
+    showFurigana
+      ? 'Always include hiragana readings in parentheses after kanji.'
+      : 'Use natural kanji appropriate for the level.'
+  }`;
+
+  for (const model of GEMINI_MODELS) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.5, maxOutputTokens: 600 },
+          }),
+        }
+      );
+
+      if (!res.ok) continue;
+      const data = await res.json();
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (typeof reply === 'string' && reply.trim().length > 0) {
+        return { text: reply.trim(), mode: 'gemini' };
+      }
+    } catch {
+      // Try next fallback model or offline pack
+    }
+  }
+
+  return {
+    text: buildOfflineTutorAnswer(prompt, level),
+    mode: 'offline',
+  };
+}
+
+export default function JLPTMasterApp() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
   const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
+  const [isOnline, setIsOnline] = useState<boolean>(true);
+
   const [selectedLesson, setSelectedLesson] = useState<LessonItem | null>(null);
   const [lessonSection, setLessonSection] = useState<'vocab' | 'grammar' | 'kanji' | 'quiz'>('vocab');
+  const [vocabSearch, setVocabSearch] = useState('');
+  const [quizDeck, setQuizDeck] = useState<ShuffledQuestion[]>([]);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
+
+  const [tutorInput, setTutorInput] = useState('');
+  const [tutorBusy, setTutorBusy] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: 'welcome',
+      role: 'assistant',
+      mode: 'gemini',
+      text: 'こんにちは！ I am your JLPTMaster AI Sensei. Ask me about any vocabulary word, particle (は vs が, に vs で), kanji reading, or practice sentence! If you go offline, I automatically switch to your local curriculum dictionary.',
+    },
+  ]);
+
   const [checkingOta, setCheckingOta] = useState(false);
-  const [otaStatus, setOtaStatus] = useState<string>('Ready to check for OTA updates');
+  const [otaStatus, setOtaStatus] = useState<string>('Manual OTA control active (no forced offline mode)');
+
+  const checkConnectivity = useCallback(async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const resp = await fetch('https://clients3.google.com/generate_204', {
+        method: 'HEAD',
+        signal: controller.signal,
+      });
+      setIsOnline(resp.ok || resp.status === 204);
+    } catch {
+      setIsOnline(false);
+    } finally {
+      clearTimeout(timer);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkConnectivity();
+    const interval = setInterval(checkConnectivity, 20000);
+    return () => clearInterval(interval);
+  }, [checkConnectivity]);
 
   useEffect(() => {
     AsyncStorage.getItem(PREFS_STORAGE_KEY)
@@ -425,143 +314,195 @@ export default function JLPTMasterHomeScreen() {
   const lessons = useMemo(() => {
     const base = LESSONS_BY_LEVEL[prefs.level];
     return base.map((item, index) => {
-      if (index === 0) return { ...item, unlocked: true };
+      if (index === 0 || item.unlockedByDefault) return { ...item, unlocked: true };
       const prevKey = `${prefs.level}-${base[index - 1].id}`;
       const unlockedByPrev = Boolean(prefs.completedIds[prevKey]);
-      return {
-        ...item,
-        unlocked: item.unlocked || unlockedByPrev,
-      };
+      return { ...item, unlocked: unlockedByPrev };
     });
   }, [prefs.level, prefs.completedIds]);
 
-  const openLesson = (lesson: LessonItem) => {
+  const totalVocabCount = useMemo(
+    () => lessons.reduce((acc, item) => acc + item.vocab.length, 0),
+    [lessons]
+  );
+
+  const openLesson = (lesson: LessonItem & { unlocked?: boolean }) => {
     if (!lesson.unlocked) {
       Alert.alert(
         'Lesson Locked',
-        'Complete the previous lesson quiz (75%+) to unlock this lesson.'
+        'Score 75% or higher on the previous lesson quiz to unlock this lesson.'
       );
       return;
     }
     setSelectedLesson(lesson);
     setLessonSection('vocab');
+    setVocabSearch('');
+    setQuizDeck(buildQuizDeck(lesson.quiz, prefs.shuffleQuiz));
     setSelectedAnswers({});
   };
 
+  const filteredVocab = useMemo(() => {
+    if (!selectedLesson) return [];
+    const q = vocabSearch.trim().toLowerCase();
+    if (!q) return selectedLesson.vocab;
+    return selectedLesson.vocab.filter(
+      (v) =>
+        v.jp.toLowerCase().includes(q) ||
+        v.reading.toLowerCase().includes(q) ||
+        v.romaji.toLowerCase().includes(q) ||
+        v.en.toLowerCase().includes(q)
+    );
+  }, [selectedLesson, vocabSearch]);
+
   const handleSubmitQuiz = (lesson: LessonItem) => {
-    if (lesson.quiz.length === 0) {
+    if (quizDeck.length === 0) {
       const nextCompleted = {
         ...prefs.completedIds,
         [`${prefs.level}-${lesson.id}`]: true,
       };
       savePrefs({ ...prefs, completedIds: nextCompleted });
-      Alert.alert('Lesson Completed', 'Marked as completed and next lesson unlocked.');
+      Alert.alert('Completed', 'Lesson marked complete!');
       return;
     }
 
     let correct = 0;
-    lesson.quiz.forEach((q, idx) => {
-      if (selectedAnswers[idx] === q.answerIndex) {
+    quizDeck.forEach((q, idx) => {
+      const picked = selectedAnswers[idx];
+      if (picked !== undefined && q.options[picked]?.isCorrect) {
         correct += 1;
       }
     });
-    const scorePct = Math.round((correct / lesson.quiz.length) * 100);
-    const passed = scorePct >= 75;
 
-    if (passed) {
+    const pct = Math.round((correct / quizDeck.length) * 100);
+    if (pct >= 75) {
       const nextCompleted = {
         ...prefs.completedIds,
         [`${prefs.level}-${lesson.id}`]: true,
       };
       savePrefs({ ...prefs, completedIds: nextCompleted });
       Alert.alert(
-        `Quiz Passed (${scorePct}%)`,
-        `${correct}/${lesson.quiz.length} correct! The next lesson is now unlocked.`
+        `Passed! (${pct}%)`,
+        `You got ${correct}/${quizDeck.length} right. The next lesson is now unlocked!`
       );
     } else {
       Alert.alert(
-        `Score: ${scorePct}%`,
-        `${correct}/${lesson.quiz.length} correct. Aim for 75%+ to unlock the next lesson.`
+        `Keep Practicing (${pct}%)`,
+        `You got ${correct}/${quizDeck.length}. Reach 75%+ to unlock the next lesson. Reshuffling choices for another try!`
       );
+      setQuizDeck(buildQuizDeck(lesson.quiz, prefs.shuffleQuiz));
+      setSelectedAnswers({});
+    }
+  };
+
+  const handleSendTutor = async (presetPrompt?: string) => {
+    const textToSend = (presetPrompt ?? tutorInput).trim();
+    if (!textToSend || tutorBusy) return;
+
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      text: textToSend,
+      mode: isOnline ? 'gemini' : 'offline',
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    if (!presetPrompt) setTutorInput('');
+    setTutorBusy(true);
+
+    try {
+      await checkConnectivity();
+      const reply = await askGeminiSensei(textToSend, prefs.level, prefs.showFurigana);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          text: reply.text,
+          mode: reply.mode,
+        },
+      ]);
+    } finally {
+      setTutorBusy(false);
     }
   };
 
   const handleCheckOta = async () => {
     if (__DEV__) {
-      const msg = 'Running in dev mode (__DEV__ is true). OTA checks run in built apps.';
+      const msg = 'Dev mode active (__DEV__). OTA updates apply in standalone .ipa builds.';
       setOtaStatus(msg);
       Alert.alert('Dev Mode', msg);
       return;
     }
-
     if (!Updates.isEnabled) {
-      const msg =
-        'expo-updates is disabled in this installed build. Build and sideload a new .ipa first.';
+      const msg = 'expo-updates is disabled in this binary. Sideload an enabled .ipa build.';
       setOtaStatus(msg);
-      Alert.alert('OTA Not Enabled', msg);
+      Alert.alert('OTA Disabled', msg);
       return;
     }
 
     try {
       setCheckingOta(true);
-      setOtaStatus('Checking Expo servers for updates...');
+      setOtaStatus('Checking Expo production channel for new bundle...');
       const check = await Updates.checkForUpdateAsync();
-
       if (!check.isAvailable) {
-        const msg = `Up to date (runtime: ${Updates.runtimeVersion ?? 'none'}, channel: ${
+        const msg = `Up to date (runtime ${Updates.runtimeVersion ?? '1.0.0'} · channel ${
           Updates.channel ?? 'production'
-        }).`;
+        })`;
         setOtaStatus(msg);
-        Alert.alert('Already Up to Date', msg);
+        Alert.alert('Up to Date', msg);
         return;
       }
 
-      setOtaStatus('Update found! Downloading bundle...');
+      setOtaStatus('Downloading new OTA bundle...');
       await Updates.fetchUpdateAsync();
-      setOtaStatus('Update downloaded! Reloading JLPTMaster...');
-      Alert.alert('Update Downloaded', 'Restarting JLPTMaster to apply your update.');
+      Alert.alert('Update Ready', 'Reloading JLPTMaster with the latest curriculum and UI...');
       await Updates.reloadAsync();
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      setOtaStatus(`OTA check failed: ${message}`);
-      Alert.alert('OTA Check Failed', message);
+      setOtaStatus(`OTA check error: ${message}`);
+      Alert.alert('OTA Error', message);
     } finally {
       setCheckingOta(false);
     }
   };
 
-  const handleShowBuildInfo = () => {
-    Alert.alert(
-      'Build & OTA Info',
-      [
-        `isEnabled: ${String(Updates.isEnabled)}`,
-        `runtimeVersion: ${Updates.runtimeVersion ?? 'none'}`,
-        `channel: ${Updates.channel ?? 'none'}`,
-        `updateId: ${Updates.updateId ?? 'embedded'}`,
-      ].join('\n')
-    );
-  };
+  const hasApiKey = Boolean(process.env.EXPO_PUBLIC_GEMINI_API_KEY);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.bg }]}>
-      <View style={styles.container}>
-        {/* Top Bar */}
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* Top Header with LIVE Network & AI Status */}
         <View style={styles.topBar}>
-          <View style={[styles.pillBadge, { backgroundColor: palette.badgeBg }]}>
-            <Text style={[styles.pillBadgeText, { color: palette.badgeText }]}>
-              JLPT {prefs.level} · OFFLINE READY · {prefs.theme.toUpperCase()}
+          <Pressable
+            onPress={checkConnectivity}
+            style={[
+              styles.pillBadge,
+              { backgroundColor: isOnline ? palette.onlineBg : palette.offlineBg },
+            ]}
+          >
+            <Text
+              style={[
+                styles.pillBadgeText,
+                { color: isOnline ? palette.onlineText : palette.offlineText },
+              ]}
+            >
+              {isOnline
+                ? `JLPT ${prefs.level} · ONLINE${hasApiKey ? ' · AI LIVE' : ''}`
+                : `JLPT ${prefs.level} · OFFLINE PACK`}
             </Text>
-          </View>
+          </Pressable>
 
           <Pressable
             onPress={() => {
               setSelectedLesson(null);
-              setActiveTab(activeTab === 'settings' ? 'home' : 'settings');
+              setActiveTab(activeTab === 'tutor' ? 'home' : 'tutor');
             }}
             style={[
               styles.headerButton,
               {
-                backgroundColor: activeTab === 'settings' ? palette.accent : palette.card,
+                backgroundColor: activeTab === 'tutor' ? palette.accent : palette.card,
                 borderColor: palette.border,
               },
             ]}
@@ -569,40 +510,60 @@ export default function JLPTMasterHomeScreen() {
             <Text
               style={[
                 styles.headerButtonText,
-                { color: activeTab === 'settings' ? palette.accentText : palette.text },
+                { color: activeTab === 'tutor' ? palette.accentText : palette.text },
               ]}
             >
-              {activeTab === 'settings' ? 'Done' : 'Settings & OTA'}
+              {activeTab === 'tutor' ? 'Close Tutor' : '✨ AI Sensei'}
             </Text>
           </Pressable>
         </View>
 
-        {/* Main Scrollable View */}
+        {/* Main Content Area */}
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {selectedLesson ? (
             <>
-              <Pressable
-                onPress={() => setSelectedLesson(null)}
-                style={[
-                  styles.backBtn,
-                  { backgroundColor: palette.card, borderColor: palette.border },
-                ]}
-              >
-                <Text style={[styles.backBtnText, { color: palette.text }]}>
-                  ← Back to {prefs.level} Lessons
-                </Text>
-              </Pressable>
+              <View style={styles.lessonTopRow}>
+                <Pressable
+                  onPress={() => setSelectedLesson(null)}
+                  style={[
+                    styles.backBtn,
+                    { backgroundColor: palette.card, borderColor: palette.border },
+                  ]}
+                >
+                  <Text style={[styles.backBtnText, { color: palette.text }]}>
+                    ← {prefs.level} Curriculum
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    const topic = selectedLesson.title;
+                    setSelectedLesson(null);
+                    setActiveTab('tutor');
+                    handleSendTutor(
+                      `Give me a quick study summary and 2 practice quiz questions for ${topic} (${prefs.level}).`
+                    );
+                  }}
+                  style={[styles.askTutorChip, { backgroundColor: palette.glassPill, borderColor: palette.accent }]}
+                >
+                  <Text style={[styles.askTutorChipText, { color: palette.accent }]}>
+                    Ask AI Sensei
+                  </Text>
+                </Pressable>
+              </View>
 
               <Text style={[styles.pageTitle, { color: palette.text }]}>{selectedLesson.title}</Text>
               <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                {selectedLesson.subtitle}
+                {selectedLesson.vocab.length} Words · {selectedLesson.grammar.length} Grammar ·{' '}
+                {selectedLesson.kanji.length} Kanji · {selectedLesson.quiz.length} Quiz Items
               </Text>
 
-              {/* Lesson Sub-Sections */}
+              {/* Section Tabs */}
               <View style={styles.levelRow}>
                 {(
                   [
@@ -638,47 +599,79 @@ export default function JLPTMasterHomeScreen() {
                 })}
               </View>
 
-              {lessonSection === 'vocab' &&
-                selectedLesson.vocab.map((word, idx) => (
-                  <View
-                    key={`${word.jp}-${idx}`}
+              {lessonSection === 'vocab' && (
+                <>
+                  <TextInput
+                    value={vocabSearch}
+                    onChangeText={setVocabSearch}
+                    placeholder={`Search all ${selectedLesson.vocab.length} words (JP, kana, English)...`}
+                    placeholderTextColor={palette.subtext}
                     style={[
-                      styles.card,
-                      { backgroundColor: palette.card, borderColor: palette.border },
+                      styles.searchInput,
+                      {
+                        backgroundColor: palette.card,
+                        borderColor: palette.border,
+                        color: palette.text,
+                      },
                     ]}
-                  >
-                    <Text style={[styles.jpLarge, { color: palette.text }]}>{word.jp}</Text>
-                    {prefs.showFurigana && (
-                      <Text style={[styles.readingText, { color: palette.accent }]}>
-                        {word.reading}
-                      </Text>
-                    )}
-                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>{word.en}</Text>
-                  </View>
-                ))}
+                  />
+                  {filteredVocab.map((word, idx) => (
+                    <View
+                      key={`${word.jp}-${idx}`}
+                      style={[
+                        styles.vocabCard,
+                        { backgroundColor: palette.card, borderColor: palette.border },
+                      ]}
+                    >
+                      <View style={styles.vocabHeader}>
+                        <Text style={[styles.jpLarge, { color: palette.text }]}>{word.jp}</Text>
+                        <Text style={[styles.indexBadge, { color: palette.subtext }]}>
+                          #{idx + 1}
+                        </Text>
+                      </View>
+                      {prefs.showFurigana && (
+                        <Text style={[styles.readingText, { color: palette.accent }]}>
+                          {word.reading} · {word.romaji}
+                        </Text>
+                      )}
+                      <Text style={[styles.meaningText, { color: palette.text }]}>{word.en}</Text>
+                    </View>
+                  ))}
+                </>
+              )}
 
               {lessonSection === 'grammar' &&
-                selectedLesson.grammar.map((item, idx) => (
+                selectedLesson.grammar.map((g, idx) => (
                   <View
-                    key={`${item.pattern}-${idx}`}
+                    key={`${g.pattern}-${idx}`}
                     style={[
                       styles.card,
                       { backgroundColor: palette.card, borderColor: palette.border },
                     ]}
                   >
-                    <Text style={[styles.sectionTitle, { color: palette.text }]}>{item.pattern}</Text>
-                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                      {item.meaning}
+                    <Text style={[styles.sectionTitle, { color: palette.accent }]}>
+                      {idx + 1}. {g.pattern}
                     </Text>
-                    <Text style={[styles.jpMedium, { color: palette.text }]}>{item.exampleJp}</Text>
-                    {prefs.showFurigana && (
-                      <Text style={[styles.readingText, { color: palette.accent }]}>
-                        {item.exampleReading}
+                    <Text style={[styles.meaningText, { color: palette.text }]}>{g.meaning}</Text>
+                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                      {g.explanation}
+                    </Text>
+                    <View
+                      style={[
+                        styles.exampleBox,
+                        { backgroundColor: palette.cardMuted, borderColor: palette.border },
+                      ]}
+                    >
+                      <Text style={[styles.jpMedium, { color: palette.text }]}>{g.exampleJp}</Text>
+                      {prefs.showFurigana && (
+                        <Text style={[styles.readingText, { color: palette.accent }]}>
+                          {g.exampleReading}
+                        </Text>
+                      )}
+                      <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                        {g.exampleEn}
                       </Text>
-                    )}
-                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                      {item.exampleEn}
-                    </Text>
+                    </View>
                   </View>
                 ))}
 
@@ -687,21 +680,32 @@ export default function JLPTMasterHomeScreen() {
                   <View
                     key={`${k.char}-${idx}`}
                     style={[
-                      styles.card,
+                      styles.kanjiCard,
                       { backgroundColor: palette.card, borderColor: palette.border },
                     ]}
                   >
-                    <Text style={[styles.kanjiChar, { color: palette.text }]}>{k.char}</Text>
-                    {prefs.showFurigana && (
-                      <Text style={[styles.readingText, { color: palette.accent }]}>{k.reading}</Text>
-                    )}
-                    <Text style={[styles.cardMutedText, { color: palette.subtext }]}>{k.meaning}</Text>
+                    <View style={[styles.kanjiTile, { backgroundColor: palette.cardMuted }]}>
+                      <Text style={[styles.kanjiChar, { color: palette.text }]}>{k.char}</Text>
+                    </View>
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                        {k.meaning}
+                      </Text>
+                      {prefs.showFurigana && (
+                        <Text style={[styles.readingText, { color: palette.accent }]}>
+                          音: {k.onyomi} · 訓: {k.kunyomi}
+                        </Text>
+                      )}
+                      <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                        Words: {k.examples}
+                      </Text>
+                    </View>
                   </View>
                 ))}
 
               {lessonSection === 'quiz' && (
                 <View style={{ gap: 12 }}>
-                  {selectedLesson.quiz.map((q, qIdx) => (
+                  {quizDeck.map((q, qIdx) => (
                     <View
                       key={`q-${qIdx}`}
                       style={[
@@ -729,7 +733,7 @@ export default function JLPTMasterHomeScreen() {
                             ]}
                           >
                             <Text style={[styles.quizOptionText, { color: palette.text }]}>
-                              {opt}
+                              {opt.label}
                             </Text>
                           </Pressable>
                         );
@@ -742,7 +746,7 @@ export default function JLPTMasterHomeScreen() {
                     style={[styles.primaryBtn, { backgroundColor: palette.accent }]}
                   >
                     <Text style={[styles.primaryBtnText, { color: palette.accentText }]}>
-                      Submit Quiz & Check Unlock
+                      Submit Quiz (75%+ Unlocks Next Lesson)
                     </Text>
                   </Pressable>
                 </View>
@@ -750,22 +754,16 @@ export default function JLPTMasterHomeScreen() {
             </>
           ) : activeTab === 'home' ? (
             <>
-              <Text style={[styles.pageTitle, { color: palette.text }]}>JLPTMaster Home</Text>
+              <Text style={[styles.pageTitle, { color: palette.text }]}>JLPTMaster</Text>
               <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                Pick your JLPT level, open lessons to study, or manage appearance and OTA updates.
+                {prefs.level} Track · {lessons.length} Lessons · {totalVocabCount} Bundled Words + AI Sensei
               </Text>
 
+              {/* Level Selector */}
               <View
-                style={[
-                  styles.card,
-                  { backgroundColor: palette.card, borderColor: palette.border },
-                ]}
+                style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
               >
-                <Text style={[styles.sectionTitle, { color: palette.text }]}>Choose JLPT Level</Text>
-                <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                  Active level: {prefs.level}
-                </Text>
-
+                <Text style={[styles.sectionTitle, { color: palette.text }]}>Select JLPT Track</Text>
                 <View style={styles.levelRow}>
                   {LEVELS.map((lvl) => {
                     const selected = prefs.level === lvl;
@@ -795,43 +793,39 @@ export default function JLPTMasterHomeScreen() {
                 </View>
               </View>
 
+              {/* Quick Hub Actions */}
               <View
-                style={[
-                  styles.card,
-                  { backgroundColor: palette.card, borderColor: palette.border },
-                ]}
+                style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
               >
-                <Text style={[styles.sectionTitle, { color: palette.text }]}>Quick Actions</Text>
+                <Text style={[styles.sectionTitle, { color: palette.text }]}>Study & AI Hub</Text>
                 <View style={styles.actionRow}>
                   <Pressable
                     onPress={() => setActiveTab('lessons')}
                     style={[styles.primaryBtn, { backgroundColor: palette.accent }]}
                   >
                     <Text style={[styles.primaryBtnText, { color: palette.accentText }]}>
-                      Open {prefs.level} Lessons ({lessons.length})
+                      Study {prefs.level} ({totalVocabCount} Words)
                     </Text>
                   </Pressable>
 
                   <Pressable
-                    onPress={handleCheckOta}
-                    disabled={checkingOta}
+                    onPress={() => setActiveTab('tutor')}
                     style={[
                       styles.secondaryBtn,
                       { backgroundColor: palette.cardMuted, borderColor: palette.border },
                     ]}
                   >
                     <Text style={[styles.secondaryBtnText, { color: palette.text }]}>
-                      {checkingOta ? 'Checking...' : 'Check OTA Update'}
+                      Open AI Sensei
                     </Text>
                   </Pressable>
                 </View>
-                <Text style={[styles.statusFootnote, { color: palette.subtext }]}>{otaStatus}</Text>
               </View>
 
               <Text style={[styles.sectionHeading, { color: palette.text }]}>
-                {prefs.level} Curriculum Preview
+                Continue {prefs.level} Lessons
               </Text>
-              {lessons.slice(0, 3).map((lesson) => (
+              {lessons.map((lesson) => (
                 <Pressable
                   key={lesson.id}
                   onPress={() => openLesson(lesson)}
@@ -840,7 +834,7 @@ export default function JLPTMasterHomeScreen() {
                     {
                       backgroundColor: palette.card,
                       borderColor: palette.border,
-                      opacity: lesson.unlocked ? 1 : 0.75,
+                      opacity: lesson.unlocked ? 1 : 0.72,
                     },
                   ]}
                 >
@@ -864,8 +858,9 @@ export default function JLPTMasterHomeScreen() {
                     <Text style={[styles.lessonSub, { color: palette.subtext }]}>
                       {lesson.subtitle}
                     </Text>
-                    <Text style={[styles.lessonMeta, { color: palette.subtext }]}>
-                      {lesson.stats}
+                    <Text style={[styles.lessonMeta, { color: palette.accent }]}>
+                      {lesson.vocab.length} Words · {lesson.grammar.length} Grammar ·{' '}
+                      {lesson.kanji.length} Kanji
                     </Text>
                   </View>
                 </Pressable>
@@ -874,10 +869,10 @@ export default function JLPTMasterHomeScreen() {
           ) : activeTab === 'lessons' ? (
             <>
               <Text style={[styles.pageTitle, { color: palette.text }]}>
-                {prefs.level} Lesson Curriculum
+                {prefs.level} Full Curriculum
               </Text>
               <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                Tap an unlocked lesson to read vocabulary, grammar, kanji, and take the quiz.
+                All {totalVocabCount} vocabulary items, grammar notes, kanji cards, and unlock quizzes.
               </Text>
 
               <View style={styles.levelRow}>
@@ -917,7 +912,7 @@ export default function JLPTMasterHomeScreen() {
                     {
                       backgroundColor: palette.card,
                       borderColor: palette.border,
-                      opacity: lesson.unlocked ? 1 : 0.75,
+                      opacity: lesson.unlocked ? 1 : 0.72,
                     },
                   ]}
                 >
@@ -941,27 +936,118 @@ export default function JLPTMasterHomeScreen() {
                     <Text style={[styles.lessonSub, { color: palette.subtext }]}>
                       {lesson.subtitle}
                     </Text>
-                    <Text style={[styles.lessonMeta, { color: palette.subtext }]}>
-                      {lesson.stats}
+                    <Text style={[styles.lessonMeta, { color: palette.accent }]}>
+                      {lesson.vocab.length} Words · {lesson.grammar.length} Grammar ·{' '}
+                      {lesson.kanji.length} Kanji
                     </Text>
                   </View>
                 </Pressable>
               ))}
             </>
-          ) : (
+          ) : activeTab === 'tutor' ? (
             <>
-              <Text style={[styles.pageTitle, { color: palette.text }]}>
-                Appearance & OTA Settings
-              </Text>
+              <Text style={[styles.pageTitle, { color: palette.text }]}>AI Sensei Tutor</Text>
               <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
-                Customize how JLPTMaster looks and check over-the-air updates.
+                {isOnline && hasApiKey
+                  ? `Connected to Gemini AI for ${prefs.level} tutoring`
+                  : `Offline Local Dictionary Tutor active (${prefs.level} bundle)`}
               </Text>
 
+              {/* Prompt Starters */}
+              <View style={styles.levelRow}>
+                {[
+                  `Explain は vs が for ${prefs.level}`,
+                  `Quiz me on 3 ${prefs.level} words`,
+                  `Difference between に and で`,
+                ].map((chip) => (
+                  <Pressable
+                    key={chip}
+                    onPress={() => handleSendTutor(chip)}
+                    style={[
+                      styles.themeChip,
+                      { backgroundColor: palette.cardMuted, borderColor: palette.border },
+                    ]}
+                  >
+                    <Text style={[styles.themeChipText, { color: palette.text }]}>{chip}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {/* Chat Thread */}
+              {messages.map((m) => {
+                const isUser = m.role === 'user';
+                return (
+                  <View
+                    key={m.id}
+                    style={[
+                      styles.chatBubble,
+                      {
+                        alignSelf: isUser ? 'flex-end' : 'flex-start',
+                        backgroundColor: isUser ? palette.accent : palette.card,
+                        borderColor: isUser ? palette.accent : palette.border,
+                      },
+                    ]}
+                  >
+                    {!isUser && (
+                      <Text style={[styles.chatMeta, { color: palette.accent }]}>
+                        {m.mode === 'gemini' ? '✨ Gemini Sensei' : '📚 Offline Local Sensei'}
+                      </Text>
+                    )}
+                    <Text
+                      style={[
+                        styles.chatText,
+                        { color: isUser ? palette.accentText : palette.text },
+                      ]}
+                    >
+                      {m.text}
+                    </Text>
+                  </View>
+                );
+              })}
+
+              {tutorBusy && (
+                <View style={styles.loadingRow}>
+                  <ActivityIndicator color={palette.accent} />
+                  <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                    Sensei is thinking...
+                  </Text>
+                </View>
+              )}
+
+              {/* Input Row */}
               <View
                 style={[
-                  styles.card,
+                  styles.tutorComposer,
                   { backgroundColor: palette.card, borderColor: palette.border },
                 ]}
+              >
+                <TextInput
+                  value={tutorInput}
+                  onChangeText={setTutorInput}
+                  placeholder="Ask about kanji, grammar, or type Japanese..."
+                  placeholderTextColor={palette.subtext}
+                  multiline
+                  style={[styles.tutorInput, { color: palette.text }]}
+                />
+                <Pressable
+                  onPress={() => handleSendTutor()}
+                  disabled={tutorBusy}
+                  style={[styles.sendBtn, { backgroundColor: palette.accent }]}
+                >
+                  <Text style={[styles.sendBtnText, { color: palette.accentText }]}>Send</Text>
+                </Pressable>
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={[styles.pageTitle, { color: palette.text }]}>Settings & OTA</Text>
+              <Text style={[styles.pageSubtitle, { color: palette.subtext }]}>
+                Appearance, furigana, quiz shuffling, network check, and manual OTA updates.
+              </Text>
+
+              {/* Theme */}
+              <View
+                style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
               >
                 <Text style={[styles.sectionTitle, { color: palette.text }]}>Appearance Theme</Text>
                 <View style={styles.themeRow}>
@@ -999,11 +1085,9 @@ export default function JLPTMasterHomeScreen() {
                 </View>
               </View>
 
+              {/* Study Switches */}
               <View
-                style={[
-                  styles.card,
-                  { backgroundColor: palette.card, borderColor: palette.border },
-                ]}
+                style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
               >
                 <Text style={[styles.sectionTitle, { color: palette.text }]}>Study Preferences</Text>
 
@@ -1011,7 +1095,7 @@ export default function JLPTMasterHomeScreen() {
                   <View style={styles.switchLabelWrap}>
                     <Text style={[styles.switchTitle, { color: palette.text }]}>Show Furigana</Text>
                     <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                      Display reading hints above kanji & vocab
+                      Show hiragana readings & romaji on vocab and kanji
                     </Text>
                   </View>
                   <Switch
@@ -1032,7 +1116,7 @@ export default function JLPTMasterHomeScreen() {
                       Shuffle Quiz Choices
                     </Text>
                     <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                      Randomize answer order during drills
+                      Randomize question and option order on every attempt
                     </Text>
                   </View>
                   <Switch
@@ -1042,17 +1126,20 @@ export default function JLPTMasterHomeScreen() {
                 </View>
               </View>
 
+              {/* Network + OTA */}
               <View
-                style={[
-                  styles.card,
-                  { backgroundColor: palette.card, borderColor: palette.border },
-                ]}
+                style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
               >
                 <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                  Over-the-Air (OTA) Updates
+                  Network & Over-the-Air Updates
                 </Text>
                 <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
-                  Runtime: {Updates.runtimeVersion ?? 'none'} · Enabled: {String(Updates.isEnabled)}
+                  Network: {isOnline ? 'Online' : 'Offline'} · Gemini Key:{' '}
+                  {hasApiKey ? 'Configured' : 'Not Bundled'}
+                </Text>
+                <Text style={[styles.cardMutedText, { color: palette.subtext }]}>
+                  Runtime: {Updates.runtimeVersion ?? '1.0.0'} · OTA Enabled:{' '}
+                  {String(Updates.isEnabled)} · Channel: {Updates.channel ?? 'production'}
                 </Text>
                 <Text style={[styles.statusFootnote, { color: palette.subtext }]}>{otaStatus}</Text>
 
@@ -1068,14 +1155,14 @@ export default function JLPTMasterHomeScreen() {
                   </Pressable>
 
                   <Pressable
-                    onPress={handleShowBuildInfo}
+                    onPress={checkConnectivity}
                     style={[
                       styles.secondaryBtn,
                       { backgroundColor: palette.cardMuted, borderColor: palette.border },
                     ]}
                   >
                     <Text style={[styles.secondaryBtnText, { color: palette.text }]}>
-                      Show Build Info
+                      Recheck Online
                     </Text>
                   </Pressable>
                 </View>
@@ -1084,7 +1171,7 @@ export default function JLPTMasterHomeScreen() {
           )}
         </ScrollView>
 
-        {/* Floating Liquid / Tinted Glass Deck */}
+        {/* 4-Tab Floating Liquid / Tinted Glass Deck */}
         <View
           style={[
             styles.floatingGlassDeck,
@@ -1097,7 +1184,8 @@ export default function JLPTMasterHomeScreen() {
           {(
             [
               { key: 'home', label: 'Home' },
-              { key: 'lessons', label: `${prefs.level} Lessons` },
+              { key: 'lessons', label: 'Lessons' },
+              { key: 'tutor', label: 'AI Sensei' },
               { key: 'settings', label: 'Settings' },
             ] as { key: ActiveTab; label: string }[]
           ).map((tab) => {
@@ -1131,18 +1219,14 @@ export default function JLPTMasterHomeScreen() {
             );
           })}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  container: {
-    flex: 1,
-  },
+  safeArea: { flex: 1 },
+  container: { flex: 1 },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1153,13 +1237,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pillBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: 999,
   },
   pillBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: 0.4,
   },
   headerButton: {
@@ -1172,16 +1256,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  scrollView: {
-    flex: 1,
-  },
+  scrollView: { flex: 1 },
   scrollContent: {
     padding: 16,
-    paddingBottom: 108,
+    paddingBottom: 116,
     gap: 12,
   },
+  lessonTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
   backBtn: {
-    alignSelf: 'flex-start',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
@@ -1191,8 +1278,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
+  askTutorChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  askTutorChipText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
   pageTitle: {
-    fontSize: 28,
+    fontSize: 27,
     fontWeight: '800',
     letterSpacing: -0.4,
   },
@@ -1211,25 +1308,72 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 8,
   },
+  vocabCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+    gap: 4,
+  },
+  vocabHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  indexBadge: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  searchInput: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    fontSize: 14,
+  },
+  kanjiCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 12,
+    gap: 12,
+  },
+  kanjiTile: {
+    width: 60,
+    height: 60,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  exampleBox: {
+    marginTop: 4,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 3,
+  },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
+  },
+  meaningText: {
+    fontSize: 15,
+    fontWeight: '600',
   },
   cardMutedText: {
     fontSize: 13,
     lineHeight: 18,
   },
   jpLarge: {
-    fontSize: 24,
+    fontSize: 23,
     fontWeight: '800',
   },
   jpMedium: {
     fontSize: 16,
     fontWeight: '700',
-    marginTop: 4,
   },
   kanjiChar: {
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: '800',
   },
   readingText: {
@@ -1252,7 +1396,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   levelChip: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
@@ -1290,7 +1434,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   secondaryBtn: {
     paddingVertical: 12,
@@ -1357,34 +1501,81 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   lessonMeta: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
     marginTop: 2,
+  },
+  chatBubble: {
+    maxWidth: '90%',
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 12,
+    gap: 4,
+  },
+  chatMeta: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  chatText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  tutorComposer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 8,
+    gap: 8,
+    marginTop: 4,
+  },
+  tutorInput: {
+    flex: 1,
+    minHeight: 42,
+    maxHeight: 110,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    fontSize: 14,
+  },
+  sendBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 12,
+  },
+  sendBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
   },
   floatingGlassDeck: {
     position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 16,
+    left: 14,
+    right: 14,
+    bottom: 14,
     flexDirection: 'row',
     borderRadius: 26,
     borderWidth: 1,
-    padding: 6,
-    gap: 6,
+    padding: 5,
+    gap: 4,
     shadowColor: '#020617',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.28,
+    shadowOpacity: 0.3,
     shadowRadius: 18,
     elevation: 8,
   },
   glassNavPill: {
     flex: 1,
-    paddingVertical: 11,
+    paddingVertical: 10,
     borderRadius: 20,
     alignItems: 'center',
   },
   navLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
   },
   navLabelActive: {
