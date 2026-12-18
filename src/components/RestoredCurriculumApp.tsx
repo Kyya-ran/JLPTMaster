@@ -31,6 +31,9 @@ import {
 } from 'react-native';
 import { Path, Svg } from 'react-native-svg';
 
+import { recordActivity } from '../lib/studyStats';
+import SwipeFlashcards, { type ReviewCard } from './SwipeFlashcards';
+
 import extraData from '../../data/kana_and_quiz.json';
 import lesson01 from '../../data/n5_lesson_01.json';
 import lesson02 from '../../data/n5_lesson_02.json';
@@ -409,6 +412,18 @@ export default function JLPTMasterApp() {
   const viewRefs = useRef(new Map<string, HostInstance>());
   const metaRefs = useRef(new Map<string, { jp: string; bn?: string; en?: string }>());
   const [isDraggingLens, setIsDraggingLens] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [lensBreath] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(lensBreath, { toValue: 1.07, duration: 1600, useNativeDriver: true }),
+        Animated.timing(lensBreath, { toValue: 1, duration: 1600, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [lensBreath]);
   const hoverContextValue = useMemo(
     () => ({ viewRefs, metaRefs, isDraggingLens }),
     [viewRefs, metaRefs, isDraggingLens]
@@ -461,6 +476,19 @@ export default function JLPTMasterApp() {
   const vocabList: any[] = currentLessonData.vocabulary || [];
   const item: any = vocabList[index] || vocabList[0] || {};
   const itemWordText: string = item.word || item.kanji || item.kana || '';
+  const reviewCards: ReviewCard[] = useMemo(
+    () =>
+      ((currentLessonData.vocabulary || []) as any[]).map((v: any, i: number) => ({
+        id: String(v.id ?? i),
+        front: v.word || v.kanji || v.kana || '',
+        reading: v.kana || v.word,
+        back: v.meaning || '',
+        bn: v.bn,
+        image: v.image,
+        example: v.example?.jp,
+      })),
+    [currentLessonData.vocabulary]
+  );
   const itemExampleObj =
     item.example ||
     (currentLessonData.examples?.[0]
@@ -729,6 +757,7 @@ export default function JLPTMasterApp() {
   const handleSelectOption = (optIdx: number) => {
     if (selectedOpt !== null || !currentQ) return;
     setSelectedOpt(optIdx);
+    recordActivity(1).catch(() => {});
     if (optIdx === currentQ.answerIndex) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setScore((s) => s + 1);
@@ -1056,6 +1085,9 @@ STRICT ZERO-LEAKAGE RULES:
             </View>
 
             <View style={styles.bottomControls}>
+              <TouchableOpacity style={styles.reviewBtn} onPress={() => setReviewOpen(true)}>
+                <Text style={styles.reviewBtnText}>⚡ Swipe Review · {vocabList.length} cards</Text>
+              </TouchableOpacity>
               <TouchableOpacity
                 style={styles.toggleBtn}
                 onPress={() => setShowFutureKanji(!showFutureKanji)}
@@ -1344,6 +1376,14 @@ STRICT ZERO-LEAKAGE RULES:
           </KeyboardAvoidingView>
         )}
 
+        <SwipeFlashcards
+          visible={reviewOpen}
+          cards={reviewCards}
+          onClose={() => setReviewOpen(false)}
+          onSpeak={speakJapanese}
+          onActivity={(n) => recordActivity(n).catch(() => {})}
+        />
+
         <KanjiDrawingModal
           kanjiItem={drawingKanji}
           onClose={() => setDrawingKanji(null)}
@@ -1355,9 +1395,16 @@ STRICT ZERO-LEAKAGE RULES:
           style={[
             styles.floatingBanglaLens,
             isDraggingLens && styles.floatingBanglaLensActive,
-            { transform: lensPan.getTranslateTransform() },
+            {
+              transform: [
+                ...lensPan.getTranslateTransform(),
+                { scale: isDraggingLens ? 1.2 : lensBreath },
+              ],
+            },
           ]}
         >
+          <BlurView intensity={45} tint="light" style={StyleSheet.absoluteFill} />
+          <View style={styles.lensSpecular} pointerEvents="none" />
           <Text style={styles.banglaLensSymbol}>অ</Text>
           <Text style={styles.banglaLensMiniLabel}>বাংলা</Text>
         </Animated.View>
@@ -1483,6 +1530,9 @@ STRICT ZERO-LEAKAGE RULES:
 }
 
 const styles = StyleSheet.create({
+  reviewBtn: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 14, borderRadius: 22, backgroundColor: 'rgba(56, 189, 248, 0.16)', borderWidth: 1, borderColor: 'rgba(56, 189, 248, 0.55)', marginBottom: 12 },
+  reviewBtnText: { color: '#0284C7', fontWeight: '800', fontSize: 15 },
+  lensSpecular: { position: 'absolute', top: 3, left: 8, right: 8, height: 20, borderRadius: 10, backgroundColor: 'rgba(255, 255, 255, 0.38)' },
   screenRoot: { flex: 1, backgroundColor: '#F3F6FC' },
   contentPadding: { flex: 1, paddingHorizontal: 16 },
   ambientOrbBlue: { position: 'absolute', width: 260, height: 260, borderRadius: 130, backgroundColor: 'rgba(59, 130, 246, 0.14)', top: -40, right: -60 },
@@ -1514,7 +1564,7 @@ const styles = StyleSheet.create({
   hoverPad: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10 },
   hoverHighlightRing: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#10B981', backgroundColor: 'rgba(16, 185, 129, 0.08)', borderRadius: 12 },
 
-  floatingBanglaLens: { position: 'absolute', top: 0, left: 0, width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(5, 150, 105, 0.92)', borderWidth: 2, borderColor: '#A7F3D0', alignItems: 'center', justifyContent: 'center', shadowColor: '#059669', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 16, zIndex: 999 },
+  floatingBanglaLens: { position: 'absolute', top: 0, left: 0, width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(16, 185, 129, 0.55)', borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.85)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', shadowColor: '#059669', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 16, zIndex: 999 },
   floatingBanglaLensActive: { transform: [{ scale: 1.15 }], backgroundColor: 'rgba(4, 120, 87, 0.85)', borderColor: '#FFFFFF' },
   banglaLensSymbol: { fontSize: 20, fontWeight: '900', color: '#FFFFFF', lineHeight: 22 },
   banglaLensMiniLabel: { fontSize: 9, fontWeight: '700', color: '#D1FAE5' },

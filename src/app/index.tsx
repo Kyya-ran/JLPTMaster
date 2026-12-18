@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 
 import RestoredCurriculumApp from '../components/RestoredCurriculumApp';
+import StudyStatsCard from '../components/StudyStatsCard';
 import { APP_META } from '../constants/appMeta';
 import { getAppPalette, JLPTLevel, ThemeMode } from '../constants/appPalette';
 import { buildLessonVocabQuestions } from '../data/lessonVocabQuizzes';
@@ -473,6 +474,8 @@ export default function CombinedJLPTMasterRoot() {
                   tapped.
                 </Text>
               </View>
+
+              <StudyStatsCard palette={palette} refreshKey={view} />
 
               <View style={[styles.edgeBand, { borderBottomColor: palette.border }]}>
                 <Text style={[styles.sectionTitle, { color: palette.text }]}>JLPT Level</Text>

@@ -46,7 +46,7 @@ export const LESSON_VOCAB_BY_NUMBER: Record<number, VocabQuizEntry[]> = {
     { kana: 'しんぶん', kanji: '新聞', romaji: 'shinbun', meaning: 'newspaper' },
     { kana: 'ノート', romaji: 'nooto', meaning: 'notebook' },
     { kana: 'えんぴつ', kanji: '鉛筆', romaji: 'enpitsu', meaning: 'pencil' },
-    { kana: 'かぎ', kanji: 'kagi', meaning: 'key' },
+    { kana: 'かぎ', kanji: '鍵', romaji: 'kagi', meaning: 'key' },
     { kana: 'とけい', kanji: '時計', romaji: 'tokei', meaning: 'watch / clock' },
     { kana: 'かさ', kanji: '傘', romaji: 'kasa', meaning: 'umbrella' },
     { kana: 'かばん', kanji: '鞄', romaji: 'kaban', meaning: 'bag' },
@@ -175,7 +175,7 @@ export const LESSON_VOCAB_BY_NUMBER: Record<number, VocabQuizEntry[]> = {
     { kana: 'ようじ', kanji: '用事', romaji: 'youji', meaning: 'errand / business' },
     { kana: 'やくそく', kanji: '約束', romaji: 'yakusoku', meaning: 'promise / appointment' },
     { kana: 'すこし', kanji: '少し', romaji: 'sukoshi', meaning: 'a little' },
-    { kana: 'どうして', kanji: 'どうして', romaji: 'why' },
+    { kana: 'どうして', romaji: 'doushite', meaning: 'why' },
   ],
   10: [
     { kana: 'います', romaji: 'imasu', meaning: 'to exist (animate)' },
